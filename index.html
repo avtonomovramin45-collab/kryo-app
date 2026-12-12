@@ -305,7 +305,7 @@ body { margin: 0; }
     <div class="ghead">Помощь</div>
     <div class="group">
       <button class="cell faq" aria-expanded="false" aria-controls="a1"><span class="ico" style="background:var(--i-red)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4l9 16H3z"/><path d="M12 10v4M12 17v.2"/></svg></span><span class="t">Не подключается</span><svg class="chev" width="8" height="14" viewBox="0 0 8 14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1.5 1.5L6.5 7l-5 5.5"/></svg></button>
-      <div class="ans" id="a1"><div><p>Переключите профиль в Happ. Начните с #4 или #5: у них другой протокол, и они часто проходят там, где #1–#3 не идут.</p></div></div>
+      <div class="ans" id="a1"><div><p>Переключите профиль в Happ. Начните с #4–#6 (H3) или #7 (TCP): у них другие протоколы, и они часто проходят там, где #1–#3 не идут.</p></div></div>
       <button class="cell faq" aria-expanded="false" aria-controls="a2"><span class="ico" style="background:var(--i-indigo)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5.5" y="10.5" width="13" height="9.5" rx="2"/><path d="M8.5 10.5V8a3.5 3.5 0 017 0v2.5"/></svg></span><span class="t">После блокировки экрана</span><svg class="chev" width="8" height="14" viewBox="0 0 8 14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1.5 1.5L6.5 7l-5 5.5"/></svg></button>
       <div class="ans" id="a2"><div><p>Happ переподключается сам за долю секунды. Если страница не открылась, выключите и включите VPN.</p></div></div>
       <button class="cell faq" aria-expanded="false" aria-controls="a3"><span class="ico" style="background:var(--i-green)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 9.5L12 4.5l8.5 5"/><path d="M5.5 10v7.5M9.8 10v7.5M14.2 10v7.5M18.5 10v7.5M3.5 19.5h17"/></svg></span><span class="t">Российские сайты и банки</span><svg class="chev" width="8" height="14" viewBox="0 0 8 14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1.5 1.5L6.5 7l-5 5.5"/></svg></button>
@@ -336,26 +336,27 @@ body { margin: 0; }
       <div class="cell"><span class="ico" style="background:var(--i-blue)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 3L5.5 13.5H12L11 21l7.5-10.5H12z"/></svg></span><span class="t">#1 Основной<small>Начните с него</small></span></div>
       <div class="cell"><span class="ico" style="background:var(--i-blue)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 3L5.5 13.5H12L11 21l7.5-10.5H12z"/></svg></span><span class="t">#2 Запасной<small>Тот же способ, другой порт</small></span></div>
       <div class="cell"><span class="ico" style="background:var(--i-blue)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 3L5.5 13.5H12L11 21l7.5-10.5H12z"/></svg></span><span class="t">#3 Запасной<small>Тот же способ, другой порт</small></span></div>
-      <div class="cell"><span class="ico" style="background:var(--i-indigo)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4l8.5 4.5L12 13 3.5 8.5z"/><path d="M3.5 12.5L12 17l8.5-4.5"/><path d="M3.5 16.2L12 20.7l8.5-4.5" opacity=".6"/></svg></span><span class="t">#4 Другой способ<small>Если #1–#3 не работают</small></span></div>
-      <div class="cell"><span class="ico" style="background:var(--i-indigo)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4l8.5 4.5L12 13 3.5 8.5z"/><path d="M3.5 12.5L12 17l8.5-4.5"/><path d="M3.5 16.2L12 20.7l8.5-4.5" opacity=".6"/></svg></span><span class="t">#5 Другой способ<small>Запас к #4</small></span></div>
+      <div class="cell"><span class="ico" style="background:var(--i-indigo)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4l8.5 4.5L12 13 3.5 8.5z"/><path d="M3.5 12.5L12 17l8.5-4.5"/><path d="M3.5 16.2L12 20.7l8.5-4.5" opacity=".6"/></svg></span><span class="t">#4–#6 Резерв H3<small>Если #1–#3 не работают</small></span></div>
+      <div class="cell"><span class="ico" style="background:var(--i-teal)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4l8.5 4.5L12 13 3.5 8.5z"/><path d="M3.5 12.5L12 17l8.5-4.5"/><path d="M3.5 16.2L12 20.7l8.5-4.5" opacity=".6"/></svg></span><span class="t">#7 Резерв TCP<small>Если оператор режет UDP</small></span></div>
     </div>
-    <div class="gfoot">Профили переключаются в Happ одним нажатием. Если у вашего оператора не идёт #1, выберите #4.</div>
+    <div class="gfoot">Профили переключаются в Happ одним нажатием. Если у вашего оператора не идёт #1, выберите #4–#6 или #7.</div>
   </section>
 
   <section class="screen" id="plans" hidden>
     <h1>Тарифы</h1>
     <div class="planlist">
-      <button class="cell plan" data-plan="1" aria-pressed="false"><span class="t">1 месяц<small>99 ₽ в месяц</small></span><span class="price">99 ₽</span><span class="radio"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span></button>
-      <button class="cell plan" data-plan="3" aria-pressed="true"><span class="t">3 месяца<span class="pill">−20%</span><small>около 80 ₽ в месяц</small></span><span class="price">239 ₽</span><span class="radio"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span></button>
+      <button class="cell plan" data-plan="1" aria-pressed="false"><span class="t">1 месяц<small>149 ₽ в месяц</small></span><span class="price">149 ₽</span><span class="radio"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span></button>
+      <button class="cell plan" data-plan="3" aria-pressed="true"><span class="t">3 месяца<span class="pill">−22%</span><small>около 116 ₽ в месяц</small></span><span class="price">349 ₽</span><span class="radio"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span></button>
+      <button class="cell plan" data-plan="12" aria-pressed="false"><span class="t">1 год<span class="pill">−44%</span><small>около 83 ₽ в месяц</small></span><span class="price">999 ₽</span><span class="radio"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span></button>
     </div>
     <div class="ghead">Что входит</div>
     <div class="group">
       <div class="cell"><span class="ico" style="background:var(--i-cyan)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.5c3 3.6 5.5 6.6 5.5 9.8a5.5 5.5 0 01-11 0c0-3.2 2.5-6.2 5.5-9.8z"/></svg></span><span class="t">Трафик</span><span class="val">Без ограничений</span></div>
       <div class="cell"><span class="ico" style="background:var(--i-blue)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="7" y="3" width="10" height="18" rx="2.5"/><path d="M11 18h2"/></svg></span><span class="t">Устройства</span><span class="val">До 5</span></div>
-      <div class="cell"><span class="ico" style="background:var(--i-indigo)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4l8.5 4.5L12 13 3.5 8.5z"/><path d="M3.5 12.5L12 17l8.5-4.5"/><path d="M3.5 16.2L12 20.7l8.5-4.5" opacity=".6"/></svg></span><span class="t">Профили</span><span class="val">Все 5</span></div>
+      <div class="cell"><span class="ico" style="background:var(--i-indigo)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4l8.5 4.5L12 13 3.5 8.5z"/><path d="M3.5 12.5L12 17l8.5-4.5"/><path d="M3.5 16.2L12 20.7l8.5-4.5" opacity=".6"/></svg></span><span class="t">Профили</span><span class="val">Все 7</span></div>
     </div>
     <div class="gfoot">Оплата российской картой через ЮKassa. Оставшиеся дни не сгорают: новые прибавляются к сроку.</div>
-    <div class="actions"><button class="btn" id="pay">Оплатить 239 ₽</button></div>
+    <div class="actions"><button class="btn" id="pay">Оплатить 349 ₽</button></div>
   </section>
 
   <section class="screen" id="friends" hidden>
@@ -389,7 +390,7 @@ body { margin: 0; }
 <div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sh-t">
   <div class="grabber" id="grabber"></div>
   <h2 id="sh-t">Добавить в Happ</h2>
-  <p class="sub">Пропуск появится в Happ сразу со всеми пятью профилями</p>
+  <p class="sub">Пропуск появится в Happ сразу со всеми семью профилями</p>
   <div class="group">
     <div class="cell"><span class="ico" style="background:var(--i-blue)">1</span><span class="t">Откроется Happ</span></div>
     <div class="cell"><span class="ico" style="background:var(--i-cyan)">2</span><span class="t">Нажмите «Добавить подписку»</span></div>
@@ -405,7 +406,7 @@ body { margin: 0; }
     trial: { kind: "Тариф", tier: "Пробный", untilK: "Действует до", until: "26 октября", dev: "1 из 5", traffic: "∞", used: -1, left: "Без ограничений", term: "Ещё 3 дня",
       note: "Первые 3 дня без ограничений. Потом пропуск станет бесплатным: 10 ГБ в месяц на одном устройстве.", cta: "Добавить в Happ" },
     free: { kind: "Тариф", tier: "Бесплатный", untilK: "Лимит обновится", until: "1 ноября", dev: "1 из 1", traffic: "3,2 ГБ", used: 3.2, left: "3,2 из 10 ГБ", term: "Обновится 1 ноя",
-      note: "Нужен безлимит или второе устройство — подписка от 99 ₽ в месяц.", cta: "Снять лимит за 99 ₽" },
+      note: "Нужен безлимит или второе устройство — подписка от 83 ₽ в месяц.", cta: "Снять лимит (от 83 ₽/мес)" },
     paid: { kind: "Подписка", tier: "3 месяца", untilK: "Действует до", until: "21 января", dev: "2 из 5", traffic: "∞", used: -1, left: "Без ограничений", term: "До 21 января",
       note: "Продлить можно заранее: новые дни прибавятся к сроку.", cta: "Добавить в Happ" }
   };
@@ -458,9 +459,9 @@ body { margin: 0; }
   function realState(p) {
     var used = p.g ? p.g[0] / 10 : 0, lim = p.g ? p.g[1] : 0, dv = p.d || [1], devs = dv.length > 1 ? dv[0] + " из " + dv[1] : "до " + dv[0];
     var gb = function (x) { return x.toFixed(1).replace(".", ","); };
-    var plan = p.pl === 3 ? "3 месяца" : p.pl === 1 ? "1 месяц" : "Подписка";
+    var plan = p.pl === 12 ? "1 год" : p.pl === 3 ? "3 месяца" : p.pl === 1 ? "1 месяц" : "Подписка";
     if (p.t === "free") return { kind: "Тариф", tier: "Бесплатный", untilK: "Лимит обновится", until: day(p.u), dev: devs, used: used,
-      left: gb(used) + " из " + lim + " ГБ", note: "Нужен безлимит или второе устройство — подписка от 99 ₽ в месяц.", cta: "Снять лимит за 99 ₽" };
+      left: gb(used) + " из " + lim + " ГБ", note: "Нужен безлимит или второе устройство — подписка от 83 ₽ в месяц.", cta: "Снять лимит (от 83 ₽/мес)" };
     if (p.t === "trial") return { kind: "Тариф", tier: "Пробный", untilK: "Действует до", until: day(p.u), dev: devs, used: -1,
       left: "Без ограничений", note: "Первые 3 дня без ограничений. Потом пропуск станет бесплатным: 10 ГБ в месяц на одном устройстве.", cta: "Добавить в Happ" };
     return { kind: "Подписка", tier: plan, untilK: "Действует до", until: day(p.u), dev: devs, used: -1,
@@ -864,7 +865,7 @@ body { margin: 0; }
   document.querySelectorAll(".plan").forEach(function (p) {
     p.addEventListener("click", function () {
       plan = p.dataset.plan; document.querySelectorAll(".plan").forEach(function (q) { q.setAttribute("aria-pressed", q === p ? "true" : "false"); });
-      $("pay").textContent = "Оплатить " + (plan === "3" ? "239 ₽" : "99 ₽"); haptic("sel");
+      $("pay").textContent = "Оплатить " + (plan === "12" ? "999 ₽" : plan === "3" ? "349 ₽" : "149 ₽"); haptic("sel");
     });
   });
   $("pay").addEventListener("click", function () { if (!bot("buy_" + plan)) island("Здесь откроется оплата ЮKassa", "var(--kryo)"); });
