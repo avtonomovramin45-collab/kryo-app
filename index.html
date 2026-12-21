@@ -1568,167 +1568,270 @@ button:focus-visible, a:focus-visible, .pass:focus-visible { outline: 2px solid 
   function drawIce() { ice($("ice1"), 21); ice($("ice2"), 7); }
   drawIce(); addEventListener("resize", drawIce);
 
-  // Живая крио-сфера + топографические контурные линии на карточке пропуска (ElevenLabs × Bézier aesthetic)
+  // Живая 3D WebGL крио-сфера: объёмная жидкая небула + 3D-ленты жемчужин с боке + интерактивная волна отклика + топографические линии
   var CryoOrb = (function () {
     var cv = $("orb");
     if (!cv) return { setTilt: function () {}, setTone: function () {}, pulse: function () {} };
-    var ctx = cv.getContext("2d");
-    var w = 0, h = 0, dpr = 1, seen = true;
-    var tx = 0, ty = 0, curX = 0, curY = 0, boost = 0;
-    var tone = "trial";
+    var gl = null;
+    try { gl = cv.getContext("webgl", { premultipliedAlpha: true, antialias: false, alpha: true, depth: false, stencil: false, powerPreference: "high-performance" }); } catch (e) {}
+    if (!gl) return { setTilt: function () {}, setTone: function () {}, pulse: function () {} };
+
     var PALETTES = {
-      trial: { deep: [10, 46, 108], mid: [44, 136, 255], hi: [174, 228, 255], spark: [228, 246, 255], line: "rgba(176,220,255," },
-      paid:  { deep: [8, 56, 86],   mid: [56, 212, 194], hi: [164, 232, 255], spark: [226, 252, 248], line: "rgba(148,236,222," },
-      free:  { deep: [28, 42, 62],  mid: [120, 152, 188], hi: [242, 192, 122], spark: [244, 226, 198], line: "rgba(196,214,234," }
+      trial: { deep: [0.03, 0.11, 0.29], mid: [0.16, 0.56, 1.00], hi: [0.74, 0.93, 1.00], rim: [0.68, 0.89, 1.00] },
+      paid:  { deep: [0.02, 0.14, 0.22], mid: [0.16, 0.84, 0.74], hi: [0.72, 0.96, 1.00], rim: [0.60, 0.96, 0.90] },
+      free:  { deep: [0.05, 0.08, 0.14], mid: [0.42, 0.54, 0.70], hi: [0.99, 0.83, 0.55], rim: [0.94, 0.86, 0.72] }
     };
+    var curDeep = PALETTES.trial.deep.slice(), curMid = PALETTES.trial.mid.slice(), curHi = PALETTES.trial.hi.slice(), curRim = PALETTES.trial.rim.slice();
+    var tone = "trial", w = 0, h = 0, dpr = 1, seen = true, lost = false;
+    var tx = 0, ty = 0, curX = 0, curY = 0, boost = 0, rippleT = -9;
+
+    // ── Программа 1: объёмная 3D-сфера с доменно-искажённой жидкой небулой, Френелем, бликом от наклона и топографическими волнами ──
+    var VS1 = "attribute vec2 a;varying vec2 v;void main(){v=vec2(a.x*.5+.5,.5-a.y*.5);gl_Position=vec4(a,0.,1.);}";
+    var FS1 = [
+      "precision highp float;",
+      "varying vec2 v;",
+      "uniform vec2 res,ctr,tilt;",
+      "uniform float R,t,boost,rip,dpr;",
+      "uniform vec3 cDeep,cMid,cHi,cRim;",
+      "mat2 rot(float a){float c=cos(a),s=sin(a);return mat2(c,-s,s,c);}",
+      "void main(){",
+      "  vec2 px=v*res;",
+      "  // 1) Тонкие топографические волны по стеклу карты справа",
+      "  vec3 col=vec3(0.);float alpha=0.;",
+      "  float nx=(px.x-res.x*0.22)/max(1.,res.x*0.78);",
+      "  if(nx>0.){",
+      "    float lineSum=0.;",
+      "    for(int i=0;i<5;i++){",
+      "      float fi=float(i);",
+      "      float by=res.y*(0.17+fi*0.16);",
+      "      float amp=(6.2+fi*2.0)*dpr;",
+      "      float ph=t*(0.40+fi*0.06)+fi*1.18;",
+      "      float wy=by+sin(nx*4.1+ph)*amp+cos(nx*2.0-ph*0.65)*(amp*0.44)+tilt.y*(5.*dpr);",
+      "      float dLine=abs(px.y-wy);",
+      "      float wL=smoothstep(1.25*dpr,0.,dLine)*(0.042+(i==2?0.042:0.014))*smoothstep(0.,0.18,nx);",
+      "      lineSum=max(lineSum,wL);",
+      "    }",
+      "    col+=cRim*lineSum;alpha=max(alpha,lineSum);",
+      "  }",
+      "  // 2) Расстояние до центра 3D-сферы",
+      "  vec2 p=(px-ctr)/max(1.,R);",
+      "  float r2=dot(p,p);",
+      "  float r=sqrt(r2);",
+      "  // Мягкий атмосферный внешний ореол",
+      "  float halo=exp(-max(0.,r-0.82)*2.45)*(0.34+boost*0.18);",
+      "  vec3 haloRgb=mix(cMid,cHi,0.32)*halo;",
+      "  col+=haloRgb*(1.-alpha);alpha=clamp(alpha+halo*(1.-alpha),0.,1.);",
+      "  // 3) Внутри 3D-сферы: честная 3D-нормаль + 2-октавная жидкая небула + хрустальная оболочка",
+      "  float aa=clamp((1.-r)*R/dpr+.5,0.,1.);",
+      "  if(aa>0.001){",
+      "    vec2 pc=r>0.999?p/r*0.999:p;",
+      "    float nz=sqrt(max(0.0001,1.-dot(pc,pc)));",
+      "    vec3 N=vec3(pc.x,pc.y,nz);",
+      "    // Вращаем 3D-поле небулы от времени, наклона телефона и импульса",
+      "    vec3 q=N;",
+      "    q.xz=rot(t*0.32+tilt.x*0.95+boost*1.5)*q.xz;",
+      "    q.yz=rot(t*0.18-tilt.y*0.75)*q.yz;",
+      "    // 2-октавная доменно-искажённая жидкая плазма (ElevenLabs fluid aurora)",
+      "    vec3 w1=q*2.35;",
+      "    w1+=0.52*sin(w1.yzx*1.85+vec3(t*0.62,-t*0.48,t*0.54));",
+      "    w1+=0.30*cos(w1.zxy*3.15+vec3(-t*0.44,t*0.70,-t*0.38));",
+      "    float f1=0.5+0.5*sin(w1.x*2.05+w1.y*1.75-w1.z*1.45);",
+      "    float f2=0.5+0.5*cos(w1.y*2.85-w1.z*2.35+f1*2.6-t*0.42);",
+      "    float swirl=smoothstep(0.14,0.92,f1*0.55+f2*0.45);",
+      "    float coreHot=pow(smoothstep(0.32,1.0,f2*nz+0.22*(1.-r)),2.1);",
+      "    // Многослойная палитра глубины с бархатным тональным спадом (без пересвеченных белых пятен!)",
+      "    vec3 orb=mix(cDeep*0.58,cDeep*1.15,nz);",
+      "    orb=mix(orb,cMid,swirl*(0.66+0.16*nz));",
+      "    orb+=cHi*(coreHot*(0.46+boost*0.30));",
+      "    float ridge=pow(clamp(1.-abs(f1-f2)*2.3,0.,1.),3.2)*nz;",
+      "    orb+=mix(cMid,cHi,0.58)*ridge*0.38;",
+      "    // Интерактивная волна-импульс при нажатии/перевороте/смене тарифа",
+      "    if(rip>0.&&rip<1.2){",
+      "      float wave=exp(-pow((r-rip*1.08)/0.085,2.))*(1.-rip/1.2);",
+      "      orb+=mix(cHi,vec3(1.),0.45)*wave*0.58;",
+      "    }",
+      "    // Физический 3D Френель хрустальной оболочки + острый блик от наклона iPhone",
+      "    float fres=pow(1.-nz,2.95);",
+      "    vec3 L1=normalize(vec3(-0.54-tilt.x*0.42,-0.64-tilt.y*0.38,0.66));",
+      "    vec3 L2=normalize(vec3(0.55-tilt.x*0.20,0.62-tilt.y*0.20,0.45));",
+      "    float spec1=pow(max(dot(N,L1),0.),44.)*0.54;",
+      "    float specSoft=pow(max(dot(N,L1),0.),6.5)*0.12;",
+      "    float bounce=pow(max(dot(N,L2),0.),4.8)*fres*0.52;",
+      "    vec3 fresRgb=mix(cMid,cRim,0.64)*fres*(0.58+0.34*max(dot(N,L1),0.));",
+      "    orb+=fresRgb+cHi*bounce+vec3(0.95,0.98,1.)*(spec1+specSoft);",
+      "    // Мягкий киношный tone-mapping: глубокий бархат + шёлковые переливы",
+      "    orb=orb/(orb+vec3(0.58))*1.46;",
+      "    orb*=1.-smoothstep(0.84,0.99,r)*0.24;",
+      "    // Хирургическая 0.9px кристальная кромка",
+      "    float rimLine=smoothstep(1.5*dpr,0.,abs((1.-r)*R-0.45*dpr));",
+      "    float rimLit=0.30+0.68*pow(max(dot(N,L1),0.),1.6);",
+      "    orb=mix(orb,mix(cRim,vec3(1.),0.65),rimLine*rimLit*0.85);",
+      "    vec4 oCol=vec4(min(orb,vec3(1.)),1.);",
+      "    vec4 bgC=vec4(min(col,vec3(alpha)),alpha);",
+      "    gl_FragColor=mix(bgC,oCol,aa);",
+      "    return;",
+      "  }",
+      "  gl_FragColor=vec4(min(col,vec3(alpha)),alpha);",
+      "}"].join("\n");
+
+    // ── Программа 2: 220 3D-жемчужин на орбитальных лентах + внутренние микрозвёзды с мягким боке ──
+    var VS2 = [
+      "attribute vec4 aP;", // x=band/kind, y=u0, z=radius, w=seed
+      "uniform vec2 res,ctr,tilt;",
+      "uniform float R,t,boost,dpr;",
+      "varying float vDepth,vSpark;",
+      "void main(){",
+      "  float kind=aP.x, u0=aP.y, rad=aP.z, sd=aP.w;",
+      "  vec3 q;",
+      "  if(kind<3.5){",
+      "    // 4 волнистые орбитальные ленты (как на 0:04-0:05 ElevenLabs + фирменный силуэт Kryo)",
+      "    float bOff=(kind-1.5)*0.23;",
+      "    float u=u0+t*(0.42+kind*0.055)+boost*1.5;",
+      "    float lat=bOff+sin(u*2.0+t*0.85+kind)*0.30+tilt.y*0.28;",
+      "    float lon=u+tilt.x*0.85;",
+      "    q=vec3(cos(lat)*cos(lon),sin(lat),cos(lat)*sin(lon))*rad;",
+      "  }else{",
+      "    // Глубокие внутренние звёздочки-пылинки внутри небулы (3D-параллакс!)",
+      "    float lon=u0+t*(0.16+sd*0.14)+tilt.x*0.75;",
+      "    float lat=(sd-0.5)*2.4+sin(t*0.5+u0)*0.18-tilt.y*0.55;",
+      "    q=vec3(cos(lat)*cos(lon),sin(lat),cos(lat)*sin(lon))*rad;",
+      "  }",
+      "  // Перспективная 3D-проекция внутри сферы",
+      "  float persp=1.0/(1.0-q.z*0.24);",
+      "  vec2 posPx=ctr+q.xy*(R*persp);",
+      "  vec2 clip=(posPx/res)*2.0-1.0;",
+      "  gl_Position=vec4(clip.x,-clip.y,0.,1.);",
+      "  vDepth=clamp((q.z+0.55)/1.55,0.,1.);",
+      "  vSpark=0.65+0.35*sin(t*3.2+sd*31.4);",
+      "  float baseSz=(kind<3.5?1.75:1.30)+vDepth*2.75;",
+      "  gl_PointSize=baseSz*dpr*(kind<3.5?1.0:(0.78+0.42*vSpark));",
+      "}"].join("\n");
+    var FS2 = [
+      "precision highp float;",
+      "uniform vec3 cHi,cRim;",
+      "varying float vDepth,vSpark;",
+      "void main(){",
+      "  vec2 uv=gl_PointCoord*2.0-1.0;",
+      "  float d2=dot(uv,uv);",
+      "  if(d2>1.0) discard;",
+      "  // Алмазное ядро + мягкое оптическое боке",
+      "  float core=smoothstep(0.38,0.0,d2);",
+      "  float halo=exp(-d2*3.8)*0.60;",
+      "  float a=(core+halo)*(0.12+vDepth*vDepth*0.90)*vSpark;",
+      "  vec3 col=mix(cRim,vec3(1.0),0.45+0.55*core);",
+      "  col=mix(col,cHi,0.35*(1.-core));",
+      "  gl_FragColor=vec4(col*a,a);",
+      "}"].join("\n");
+
+    function mkProg(vs, fs) {
+      function sh(type, src) { var o = gl.createShader(type); gl.shaderSource(o, src); gl.compileShader(o); if (!gl.getShaderParameter(o, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(o)); return o; }
+      var p = gl.createProgram(); gl.attachShader(p, sh(gl.VERTEX_SHADER, vs)); gl.attachShader(p, sh(gl.FRAGMENT_SHADER, fs)); gl.linkProgram(p);
+      if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error("link");
+      return p;
+    }
+    var p1, p2;
+    try { p1 = mkProg(VS1, FS1); p2 = mkProg(VS2, FS2); } catch (er) { return { setTilt: function () {}, setTone: function () {}, pulse: function () {} }; }
+
+    var qBuf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, qBuf); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+    var U1 = {}; ["res", "ctr", "tilt", "R", "t", "boost", "rip", "dpr", "cDeep", "cMid", "cHi", "cRim"].forEach(function (n) { U1[n] = gl.getUniformLocation(p1, n); });
+    var A1 = gl.getAttribLocation(p1, "a");
+
+    // Генерируем 176 орбитальных жемчужин + 44 глубинные микрозвезды (220 точек, загружаются 1 раз!)
+    var ptArr = [];
+    for (var b = 0; b < 4; b++) {
+      for (var s = 0; s < 44; s++) {
+        ptArr.push(b, (s / 44) * Math.PI * 2, 0.87, ((b * 44 + s) * 0.6180339) % 1);
+      }
+    }
+    for (var k = 0; k < 44; k++) {
+      var sd = ((k * 73 + 19) % 97) / 97;
+      ptArr.push(4, (k / 44) * Math.PI * 2 * 3.0, 0.28 + sd * 0.48, sd);
+    }
+    var ptCount = ptArr.length / 4;
+    var pBuf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, pBuf); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(ptArr), gl.STATIC_DRAW);
+    var U2 = {}; ["res", "ctr", "tilt", "R", "t", "boost", "dpr", "cHi", "cRim"].forEach(function (n) { U2[n] = gl.getUniformLocation(p2, n); });
+    var A2 = gl.getAttribLocation(p2, "aP");
+
+    gl.enable(gl.BLEND);
+    cv.addEventListener("webglcontextlost", function (ev) { ev.preventDefault(); lost = true; cv.style.opacity = "0"; });
+
     function resize() {
       var r = cv.getBoundingClientRect();
       if (!r.width) return;
       dpr = Math.min(2, devicePixelRatio || 1);
       w = r.width; h = r.height;
       cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr);
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      gl.viewport(0, 0, cv.width, cv.height);
     }
     resize(); addEventListener("resize", resize);
     if (window.IntersectionObserver) new IntersectionObserver(function (es) { seen = es[0].isIntersecting; }).observe(cv);
 
-    function rgba(arr, a) { return "rgba(" + arr[0] + "," + arr[1] + "," + arr[2] + "," + a.toFixed(3) + ")"; }
+    function lerp3(cur, tgt, k) { cur[0] += (tgt[0] - cur[0]) * k; cur[1] += (tgt[1] - cur[1]) * k; cur[2] += (tgt[2] - cur[2]) * k; }
 
     function draw(now) {
+      if (lost) return;
       if (!w) resize();
       if (!w) return;
       var t = now * 0.001;
       curX += (tx - curX) * 0.08;
       curY += (ty - curY) * 0.08;
       boost *= 0.94;
-      var pal = PALETTES[tone] || PALETTES.trial;
-      ctx.clearRect(0, 0, w, h);
+      var tgt = PALETTES[tone] || PALETTES.trial;
+      var lk = calm ? 1 : 0.08;
+      lerp3(curDeep, tgt.deep, lk); lerp3(curMid, tgt.mid, lk); lerp3(curHi, tgt.hi, lk); lerp3(curRim, tgt.rim, lk);
 
-      // 1) Тонкие топографические волны по стеклу карты (в духе 0:06 Bézier)
-      ctx.save();
-      ctx.lineWidth = 0.8;
-      for (var li = 0; li < 5; li++) {
-        var baseY = h * (0.17 + li * 0.16);
-        var amp = 6.5 + li * 2.1;
-        var phase = t * (0.42 + li * 0.06) + li * 1.18;
-        ctx.beginPath();
-        for (var x = w * 0.24; x <= w + 6; x += 14) {
-          var nx = (x - w * 0.24) / (w * 0.76);
-          var yy = baseY + Math.sin(nx * 4.1 + phase) * amp + Math.cos(nx * 2.0 - phase * 0.65) * (amp * 0.45) + curY * 5;
-          if (x === w * 0.24) ctx.moveTo(x, yy); else ctx.lineTo(x, yy);
-        }
-        var alpha = 0.04 + (li === 2 ? 0.045 : 0.015);
-        ctx.strokeStyle = pal.line + alpha.toFixed(3) + ")";
-        ctx.stroke();
-      }
-      ctx.restore();
+      var cx = (w * 0.805 + curX * 6) * dpr;
+      var cy = (h * 0.405 + curY * 4) * dpr;
+      var R = Math.min(w, h) * 0.212 * dpr;
+      var rip = rippleT > 0 ? (t - rippleT) * 1.45 : -1;
 
-      // 2) Живая оптическая крио-сфера с облаками небулы и точечной 3D-лентой
-      var cx = w * 0.808 + curX * 6;
-      var cy = h * 0.405 + curY * 4;
-      var R = Math.min(w, h) * 0.205;
+      gl.clearColor(0, 0, 0, 0);
+      gl.clear(gl.COLOR_BUFFER_BIT);
 
-      // мягкий внешний ореол, вплавляющий сферу в стекло карточки
-      var halo = ctx.createRadialGradient(cx, cy, R * 0.55, cx, cy, R * 1.9);
-      halo.addColorStop(0, rgba(pal.mid, 0.30 + boost * 0.16));
-      halo.addColorStop(0.55, rgba(pal.mid, 0.08));
-      halo.addColorStop(1, rgba(pal.mid, 0));
-      ctx.fillStyle = halo;
-      ctx.beginPath(); ctx.arc(cx, cy, R * 1.9, 0, Math.PI * 2); ctx.fill();
+      // Проход 1: объёмная сфера + топография
+      gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+      gl.useProgram(p1);
+      gl.bindBuffer(gl.ARRAY_BUFFER, qBuf);
+      gl.enableVertexAttribArray(A1);
+      gl.vertexAttribPointer(A1, 2, gl.FLOAT, false, 0, 0);
+      gl.uniform2f(U1.res, cv.width, cv.height);
+      gl.uniform2f(U1.ctr, cx, cy);
+      gl.uniform2f(U1.tilt, curX, curY);
+      gl.uniform1f(U1.R, R); gl.uniform1f(U1.t, t); gl.uniform1f(U1.boost, boost); gl.uniform1f(U1.rip, rip); gl.uniform1f(U1.dpr, dpr);
+      gl.uniform3fv(U1.cDeep, curDeep); gl.uniform3fv(U1.cMid, curMid); gl.uniform3fv(U1.cHi, curHi); gl.uniform3fv(U1.cRim, curRim);
+      gl.drawArrays(gl.TRIANGLES, 0, 3);
 
-      ctx.save();
-      ctx.beginPath(); ctx.arc(cx, cy, R, 0, Math.PI * 2); ctx.clip();
-
-      // глубокая сапфирово-ледяная основа (без глухого чёрного ободка)
-      var base = ctx.createRadialGradient(cx - R * 0.26, cy - R * 0.28, R * 0.06, cx + R * 0.1, cy + R * 0.12, R * 1.18);
-      base.addColorStop(0, rgba(pal.mid, 0.72));
-      base.addColorStop(0.56, rgba(pal.deep, 0.88));
-      base.addColorStop(1, "rgba(7,18,38,0.82)");
-      ctx.fillStyle = base;
-      ctx.fillRect(cx - R, cy - R, R * 2, R * 2);
-
-      // перетекающие слои облачной ледяной небулы (как на 0:04 ElevenLabs)
-      ctx.globalCompositeOperation = "lighter";
-      for (var k = 0; k < 4; k++) {
-        var a = t * (0.48 + k * 0.18) + k * 1.65 + boost * 2.2;
-        var lx = cx + Math.cos(a) * R * (0.36 + (k % 2) * 0.16) + curX * 4;
-        var ly = cy + Math.sin(a * 1.25 + k * 0.9) * R * (0.32 + (k % 3) * 0.08) + curY * 4;
-        var lr = R * (0.82 - k * 0.11);
-        var g = ctx.createRadialGradient(lx, ly, 0, lx, ly, lr);
-        var col = k % 2 === 0 ? pal.mid : pal.hi;
-        g.addColorStop(0, rgba(col, k === 1 ? 0.56 : 0.36));
-        g.addColorStop(0.45, rgba(col, 0.16));
-        g.addColorStop(1, rgba(col, 0));
-        ctx.fillStyle = g;
-        ctx.beginPath(); ctx.arc(lx, ly, lr, 0, Math.PI * 2); ctx.fill();
-      }
-
-      // шелковистые 3D-волны из микро-точек, опоясывающие сферу (как сетка на 0:04–0:05)
-      var bands = 4, steps = 46;
-      for (var b = 0; b < bands; b++) {
-        var bOff = (b - (bands - 1) / 2) * 0.22;
-        for (var s = 0; s < steps; s++) {
-          var u = (s / steps) * Math.PI * 2 + t * (0.45 + b * 0.06) + boost * 1.6;
-          var lat = bOff + Math.sin(u * 2 + t * 0.9 + b) * 0.28 + curY * 0.25;
-          var lon = u + curX * 0.7;
-          var x3 = Math.cos(lat) * Math.cos(lon);
-          var y3 = Math.sin(lat);
-          var z3 = Math.cos(lat) * Math.sin(lon);
-          if (z3 < -0.25) continue;
-          var depth = Math.max(0, (z3 + 0.25) / 1.25);
-          var px = cx + x3 * R * 0.88;
-          var py = cy + y3 * R * 0.88;
-          var pr = 0.48 + depth * 0.52;
-          ctx.fillStyle = rgba(pal.spark, 0.10 + depth * depth * 0.62);
-          ctx.beginPath(); ctx.arc(px, py, pr, 0, Math.PI * 2); ctx.fill();
-        }
-      }
-
-      // мягкий внутренний Френель-свет по краю линзы
-      var fres = ctx.createRadialGradient(cx, cy, R * 0.66, cx, cy, R);
-      fres.addColorStop(0, rgba(pal.hi, 0));
-      fres.addColorStop(0.82, rgba(pal.hi, 0.12));
-      fres.addColorStop(1, rgba(pal.spark, 0.42));
-      ctx.fillStyle = fres;
-      ctx.fillRect(cx - R, cy - R, R * 2, R * 2);
-
-      // верхний оптический блик стеклянной капли
-      var spec = ctx.createRadialGradient(cx - R * 0.34, cy - R * 0.36, 0, cx - R * 0.28, cy - R * 0.30, R * 0.54);
-      spec.addColorStop(0, "rgba(255,255,255,0.44)");
-      spec.addColorStop(0.45, "rgba(216,240,255,0.10)");
-      spec.addColorStop(1, "rgba(216,240,255,0)");
-      ctx.fillStyle = spec;
-      ctx.fillRect(cx - R, cy - R, R * 2, R * 2);
-
-      ctx.restore();
-
-      // деликатная кристальная кромка сферы
-      ctx.save();
-      var rimG = ctx.createLinearGradient(cx - R, cy - R, cx + R, cy + R);
-      rimG.addColorStop(0, "rgba(232,248,255,0.55)");
-      rimG.addColorStop(0.5, rgba(pal.mid, 0.18));
-      rimG.addColorStop(1, "rgba(196,232,255,0.22)");
-      ctx.strokeStyle = rimG;
-      ctx.lineWidth = 0.9;
-      ctx.beginPath(); ctx.arc(cx, cy, R - 0.45, 0, Math.PI * 2); ctx.stroke();
-      ctx.restore();
+      // Проход 2: 3D-жемчужины с алмазным боке (аддитивное свечение)
+      gl.blendFunc(gl.ONE, gl.ONE);
+      gl.useProgram(p2);
+      gl.bindBuffer(gl.ARRAY_BUFFER, pBuf);
+      gl.enableVertexAttribArray(A2);
+      gl.vertexAttribPointer(A2, 4, gl.FLOAT, false, 0, 0);
+      gl.uniform2f(U2.res, cv.width, cv.height);
+      gl.uniform2f(U2.ctr, cx, cy);
+      gl.uniform2f(U2.tilt, curX, curY);
+      gl.uniform1f(U2.R, R); gl.uniform1f(U2.t, t); gl.uniform1f(U2.boost, boost); gl.uniform1f(U2.dpr, dpr);
+      gl.uniform3fv(U2.cHi, curHi); gl.uniform3fv(U2.cRim, curRim);
+      gl.drawArrays(gl.POINTS, 0, ptCount);
     }
 
     draw(performance.now());
     function loop(now) {
-      if (!calm && !tabBusy && !document.hidden && seen && !$("home").hidden && !document.body.classList.contains("sheet-open")) draw(now);
+      if (!calm && !tabBusy && !lost && !document.hidden && seen && !$("home").hidden && !document.body.classList.contains("sheet-open")) draw(now);
       requestAnimationFrame(loop);
     }
     if (!calm) requestAnimationFrame(loop);
 
     return {
       setTilt: function (x, y) { tx = x; ty = y; },
-      setTone: function (next) {
+      setTone: function (next, instant) {
         tone = next === "paid" ? "paid" : next === "free" ? "free" : "trial";
-        boost = 1.0;
-        if (calm) draw(performance.now());
+        var tgt = PALETTES[tone] || PALETTES.trial;
+        if (instant) { curDeep = tgt.deep.slice(); curMid = tgt.mid.slice(); curHi = tgt.hi.slice(); curRim = tgt.rim.slice(); }
+        else { boost = 1.05; rippleT = performance.now() * 0.001; }
+        if (calm || instant) draw(performance.now());
       },
-      pulse: function () { boost = 1.15; }
+      pulse: function () { boost = 1.25; rippleT = performance.now() * 0.001; }
     };
   })();
 
@@ -2280,7 +2383,7 @@ button:focus-visible, a:focus-visible, .pass:focus-visible { outline: 2px solid 
     rollText($("home-cta"), s.cta, first);
     rollText($("hdr-pill-t"), s.hdr, first);
     $("hdr-pill").className = "status-chip" + (s.hdrTone ? " " + s.hdrTone : "");
-    CryoOrb.setTone(s.hdrTone === "ok" ? "paid" : s.hdrTone === "warn" ? "free" : "trial");
+    CryoOrb.setTone(s.hdrTone === "ok" ? "paid" : s.hdrTone === "warn" ? "free" : "trial", first);
     $("b-tr-pill").textContent = s.trPill;
     $("b-tr-pill").className = "ice-pill" + (s.trTone ? " " + s.trTone : "");
     $("c-left").textContent = s.left;
