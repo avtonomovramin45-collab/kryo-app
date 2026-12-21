@@ -1352,13 +1352,16 @@ button:focus-visible, a:focus-visible, .pass:focus-visible { outline: 2px solid 
       }
     }
     resize(); addEventListener("resize", resize);
+    var lastDust = 0;
     function tick(t) {
-      if (!document.hidden && !tabBusy) {
+      if (!document.hidden && !tabBusy && !document.body.classList.contains("sheet-open") && (t - lastDust) >= 32) {
+        var step = lastDust ? Math.min(3, (t - lastDust) / 16.67) : 1;
+        lastDust = t;
         ctx.clearRect(0, 0, w, h);
         for (var i = 0; i < pts.length; i++) {
           var p = pts[i];
-          p.y -= p.vy;
-          p.x += p.vx + Math.sin(t * 0.0005 + p.ph) * 0.12;
+          p.y -= p.vy * step;
+          p.x += (p.vx + Math.sin(t * 0.0005 + p.ph) * 0.12) * step;
           if (p.y < -10) { p.y = h + 10; p.x = Math.random() * w; }
           if (p.x < -10) p.x = w + 10;
           if (p.x > w + 10) p.x = -10;
@@ -1590,7 +1593,7 @@ button:focus-visible, a:focus-visible, .pass:focus-visible { outline: 2px solid 
     var cv = $("orb");
     if (!cv) return { setTilt: function () {}, setTone: function () {}, pulse: function () {} };
     var gl = null;
-    try { gl = cv.getContext("webgl", { premultipliedAlpha: true, antialias: false, alpha: true, depth: false, stencil: false, powerPreference: "high-performance" }); } catch (e) {}
+    try { gl = cv.getContext("webgl", { premultipliedAlpha: true, antialias: false, alpha: true, depth: false, stencil: false, powerPreference: "default" }); } catch (e) {}
     if (!gl) return { setTilt: function () {}, setTone: function () {}, pulse: function () {} };
 
     var PALETTES = {
@@ -1833,8 +1836,12 @@ button:focus-visible, a:focus-visible, .pass:focus-visible { outline: 2px solid 
     }
 
     draw(performance.now());
+    var lastOrb = 0;
     function loop(now) {
-      if (!calm && !tabBusy && !lost && !document.hidden && seen && !$("home").hidden && !document.body.classList.contains("sheet-open")) draw(now);
+      if (!calm && !tabBusy && !lost && !document.hidden && seen && !$("home").hidden && !document.body.classList.contains("sheet-open")) {
+        var interactive = boost > 0.03 || (Math.abs(tx - curX) + Math.abs(ty - curY)) > 0.015;
+        if (interactive || (now - lastOrb) >= 24) { lastOrb = now; draw(now); }
+      }
       requestAnimationFrame(loop);
     }
     if (!calm) requestAnimationFrame(loop);
@@ -1904,7 +1911,7 @@ button:focus-visible, a:focus-visible, .pass:focus-visible { outline: 2px solid 
       gl.bindTexture(gl.TEXTURE_2D, tex); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, c); side = want;
     }
     function size() {
-      var pz = $("pass"); w = pz.offsetWidth; h = pz.offsetHeight; dpr = Math.min(3, devicePixelRatio || 1);
+      var pz = $("pass"); w = pz.offsetWidth; h = pz.offsetHeight; dpr = Math.min(2, devicePixelRatio || 1);
       cv.width = Math.round((w + 2 * M) * dpr); cv.height = Math.round((h + 2 * M) * dpr); gl.viewport(0, 0, cv.width, cv.height);
     }
     function draw(now) {
@@ -1918,8 +1925,11 @@ button:focus-visible, a:focus-visible, .pass:focus-visible { outline: 2px solid 
     if (window.IntersectionObserver) new IntersectionObserver(function (es) { seen = es[0].isIntersecting; }).observe(document.querySelector(".passbox"));
     var lost = false;
     cv.addEventListener("webglcontextlost", function (e) { e.preventDefault(); lost = true; cv.style.opacity = "0"; });
+    var lastLed = 0;
     function loop(now) {
-      if (!lost && !tabBusy && !document.hidden && seen && !$("home").hidden && !document.body.classList.contains("sheet-open")) draw(now);
+      if (!lost && !tabBusy && !document.hidden && seen && !$("home").hidden && !document.body.classList.contains("sheet-open") && (calm || (now - lastLed) >= 28)) {
+        lastLed = now; draw(now);
+      }
       if (calm) setTimeout(function () { requestAnimationFrame(loop); }, 500); else requestAnimationFrame(loop);
     }
     addEventListener("resize", function () { w = 0; side = ""; });
