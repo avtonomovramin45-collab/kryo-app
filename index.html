@@ -322,7 +322,9 @@ h1 {
 /* ── Пропуск: дымчатый ледяной кристалл с 3D-наклоном и живым бликом ── */
 .passbox {
   position: relative;
-  perspective: 1100px;
+  z-index: 3;
+  isolation: isolate;
+  transform: translateZ(0);
   margin-bottom: 14px;
 }
 .pass-ghost {
@@ -339,17 +341,24 @@ h1 {
   z-index: 0;
   white-space: nowrap;
 }
+.pass-scene {
+  position: relative;
+  z-index: 2;
+  perspective: 1200px;
+  -webkit-perspective: 1200px;
+}
 .pass {
   --flip: 0deg;
   position: relative;
-  z-index: 1;
   aspect-ratio: 1.62;
   max-width: 100%;
   transform-style: preserve-3d;
+  -webkit-transform-style: preserve-3d;
   cursor: pointer;
   touch-action: pan-y;
   transform: rotateX(var(--rx, 0deg)) rotateY(calc(var(--flip) + var(--ry, 0deg))) scale(var(--press, 1));
   transition: transform .72s var(--soft);
+  will-change: transform;
 }
 .pass.flip { --flip: 180deg; }
 .passbox.tilting .pass { transition: transform .12s ease-out; }
@@ -362,12 +371,11 @@ h1 {
   backface-visibility: hidden;
   -webkit-backface-visibility: hidden;
   color: #f4f9ff;
+  /* Без backdrop-filter на .face: в iOS WebKit backdrop-filter ломает preserve-3d и backface-visibility при перевороте */
   background:
     radial-gradient(125% 95% at 12% 0%, rgba(140, 200, 255, 0.28) 0%, rgba(140, 200, 255, 0) 56%),
     radial-gradient(90% 80% at 92% 100%, rgba(72, 134, 212, 0.22) 0%, rgba(72, 134, 212, 0) 60%),
-    linear-gradient(155deg, rgba(22, 37, 56, 0.70) 0%, rgba(12, 21, 33, 0.78) 52%, rgba(8, 14, 23, 0.88) 100%);
-  backdrop-filter: blur(22px) saturate(150%);
-  -webkit-backdrop-filter: blur(22px) saturate(150%);
+    linear-gradient(155deg, rgba(22, 37, 56, 0.84) 0%, rgba(12, 21, 33, 0.90) 52%, rgba(8, 14, 23, 0.95) 100%);
   box-shadow:
     inset 0 1px 0 rgba(232, 245, 255, 0.38),
     inset 0 0 0 .75px rgba(190, 222, 255, 0.20),
@@ -406,9 +414,9 @@ h1 {
   top: -40px;
   width: calc(100% + 80px);
   height: calc(100% + 80px);
-  z-index: 2;
+  z-index: 3;
   pointer-events: none;
-  transform: rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)) scale(var(--press, 1));
+  transform: perspective(1200px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)) scale(var(--press, 1));
   transition: transform .72s var(--soft), opacity .25s;
 }
 .passbox.tilting .ledgl { transition: transform .12s ease-out, opacity .25s; }
@@ -419,7 +427,7 @@ h1 {
   inset: 0;
   z-index: 0;
   pointer-events: none;
-  transform: rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)) scale(var(--press, 1));
+  transform: scale(var(--press, 1));
   transition: transform .72s var(--soft);
 }
 .passbox.tilting .glowbox { transition: transform .12s ease-out; }
@@ -443,7 +451,7 @@ h1 {
   opacity: .84;
   background: radial-gradient(circle at var(--gx, 25%) var(--gy, 10%), rgba(225, 242, 255, .76), rgba(225, 242, 255, 0) 52%);
 }
-.front { display: grid; grid-template-rows: auto 1fr auto; padding: 18px 20px 18px; }
+.front { transform: rotateY(0deg) translateZ(1px); display: grid; grid-template-rows: auto 1fr auto; padding: 18px 20px 18px; }
 .front .top { position: relative; display: flex; align-items: center; gap: 10px; }
 .front .top img { width: 28px; height: 28px; border-radius: 8px; box-shadow: 0 0 0 .5px rgba(220,240,255,.35); }
 .front .brand { font-weight: 600; font-size: 14.5px; letter-spacing: .015em; color: rgba(235, 245, 255, 0.9); }
@@ -473,7 +481,7 @@ h1 {
 }
 .fields .k { font-size: 11.5px; color: rgba(206, 228, 248, 0.60); }
 .fields .v { font-size: 15.5px; font-weight: 600; font-variant-numeric: tabular-nums; margin-top: 2px; color: #eef6ff; }
-.back { transform: rotateY(180deg); display: grid; grid-template-columns: auto 1fr; gap: 16px; align-items: center; padding: 20px; }
+.back { transform: rotateY(180deg) translateZ(1px); display: grid; grid-template-columns: auto 1fr; gap: 16px; align-items: center; padding: 20px; }
 .pnobig {
   position: relative;
   font-size: 29px;
@@ -1101,7 +1109,7 @@ button:focus-visible, a:focus-visible, .pass:focus-visible { outline: 2px solid 
       <div class="pass-ghost" aria-hidden="true">KRYO</div>
       <div class="glowbox" aria-hidden="true"><i class="g2"></i><i class="g1"></i></div>
       <canvas class="ledgl" id="ledgl" aria-hidden="true"></canvas>
-      <div class="pass" id="pass" role="button" tabindex="0" aria-label="Пропуск Kryo, нажмите, чтобы перевернуть">
+      <div class="pass-scene"><div class="pass" id="pass" role="button" tabindex="0" aria-label="Пропуск Kryo, нажмите, чтобы перевернуть">
         <div class="face front"><span class="rim" aria-hidden="true"></span>
           <canvas class="ice" id="ice1" aria-hidden="true"></canvas>
           <canvas class="orb" id="orb" aria-hidden="true"></canvas><span class="glare"></span>
@@ -1121,7 +1129,7 @@ button:focus-visible, a:focus-visible, .pass:focus-visible { outline: 2px solid 
           <div class="pnobig" id="pnobig">000021</div>
           <div style="position:relative;min-width:0"><div class="k">Номер пропуска</div><div class="v">Назовите его в поддержке</div><p>Второе устройство: откройте бота на нём и нажмите «Подключение».</p></div>
         </div>
-      </div>
+      </div></div>
     </div>
 
     <div class="bento2 rv" style="--i:2">
@@ -1936,7 +1944,7 @@ button:focus-visible, a:focus-visible, .pass:focus-visible { outline: 2px solid 
   setupRefraction(); addEventListener("resize", setupRefraction);
 
   // наклон пропуска + мягкий параллакс арктического фона
-  var pass = $("pass"), bgEl = $("backdrop");
+  var pass = $("pass"), passBox = pass.closest(".passbox"), bgEl = $("backdrop");
   function setBgParallax(px, py) {
     if (calm || !bgEl) return;
     bgEl.style.setProperty("--px", px.toFixed(1) + "px");
@@ -1944,31 +1952,30 @@ button:focus-visible, a:focus-visible, .pass:focus-visible { outline: 2px solid 
   }
   function tilt(x, y) {
     x = Math.max(-1, Math.min(1, x)); y = Math.max(-1, Math.min(1, y));
-    var bx = pass.parentNode;
-    bx.style.setProperty("--ry", (x * 7.5).toFixed(2) + "deg"); bx.style.setProperty("--rx", (-y * 6).toFixed(2) + "deg");
-    bx.style.setProperty("--gx", (50 + x * 45).toFixed(1) + "%"); bx.style.setProperty("--gy", (35 + y * 45).toFixed(1) + "%");
+    passBox.style.setProperty("--ry", (x * 7.5).toFixed(2) + "deg"); passBox.style.setProperty("--rx", (-y * 6).toFixed(2) + "deg");
+    passBox.style.setProperty("--gx", (50 + x * 45).toFixed(1) + "%"); passBox.style.setProperty("--gy", (35 + y * 45).toFixed(1) + "%");
     setBgParallax(-x * 7, -y * 5 - Math.min(14, ($("scroll").scrollTop || 0) * 0.04));
     CryoOrb.setTilt(x, y);
   }
-  function untilt() { pass.parentNode.classList.remove("tilting"); tilt(0, -.42); }
+  function untilt() { passBox.classList.remove("tilting"); tilt(0, -.42); }
   untilt();
   pass.addEventListener("pointermove", function (e) {
-    var r = pass.getBoundingClientRect(); pass.parentNode.classList.add("tilting");
+    var r = pass.getBoundingClientRect(); passBox.classList.add("tilting");
     tilt((e.clientX - r.left) / r.width * 2 - 1, (e.clientY - r.top) / r.height * 2 - 1);
   });
   pass.addEventListener("pointerleave", untilt); pass.addEventListener("pointercancel", untilt);
-  pass.addEventListener("pointerdown", function () { pass.parentNode.style.setProperty("--press", ".972"); });
-  addEventListener("pointerup", function () { pass.parentNode.style.setProperty("--press", "1"); });
+  pass.addEventListener("pointerdown", function () { passBox.style.setProperty("--press", ".972"); });
+  addEventListener("pointerup", function () { passBox.style.setProperty("--press", "1"); });
   var gyro = false;
-  function onOrient(e) { if (e.gamma == null) return; gyro = true; pass.parentNode.classList.add("tilting"); tilt(e.gamma / 28, (e.beta - 50) / 28); }
+  function onOrient(e) { if (e.gamma == null) return; gyro = true; passBox.classList.add("tilting"); tilt(e.gamma / 28, (e.beta - 50) / 28); }
   function askGyro() {
     var D = window.DeviceOrientationEvent;
     if (gyro || !D || typeof D.requestPermission !== "function") return;
     D.requestPermission().then(function (p) { if (p === "granted") addEventListener("deviceorientation", onOrient); }).catch(function () {});
   }
   if (window.DeviceOrientationEvent && typeof DeviceOrientationEvent.requestPermission !== "function") addEventListener("deviceorientation", onOrient);
-  var flipT; function flip() { askGyro(); CryoOrb.pulse(); pass.parentNode.classList.remove("tilting"); pass.classList.toggle("flip"); haptic("medium");
-    var bx = pass.parentNode; bx.classList.add("flipping"); clearTimeout(flipT); flipT = setTimeout(function () { bx.classList.remove("flipping"); }, 650); }
+  var flipT; function flip() { askGyro(); CryoOrb.pulse(); passBox.classList.remove("tilting"); pass.classList.toggle("flip"); haptic("medium");
+    passBox.classList.add("flipping"); clearTimeout(flipT); flipT = setTimeout(function () { passBox.classList.remove("flipping"); }, 680); }
   pass.addEventListener("click", flip);
   pass.addEventListener("keydown", function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); flip(); } });
 
