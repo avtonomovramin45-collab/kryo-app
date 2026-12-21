@@ -937,8 +937,7 @@ body.sheet-open .tabbar { transform: translateX(-50%) translateY(140%); opacity:
   transition: color .22s, transform .25s var(--soft);
 }
 .tabbar button[aria-current="page"] { color: var(--kryo); }
-.tabbar button:active { transform: scale(.92); }
-.tabbar.lens button[aria-current="page"] { color: var(--tab-ink); }
+.tabbar button:active { transform: scale(.94); }
 .tabbar svg { width: 24px; height: 24px; }
 .bubble {
   position: absolute;
@@ -948,40 +947,37 @@ body.sheet-open .tabbar { transform: translateX(-50%) translateY(140%); opacity:
   left: 5px;
   width: calc((100% - 10px) / 4);
   border-radius: 999px;
-  overflow: hidden;
   pointer-events: none;
-  background: rgba(140, 200, 255, 0.15);
-  box-shadow: inset 0 1px 0 rgba(226, 242, 255, 0.26);
-  transition: transform .5s var(--soft), top .35s var(--soft), bottom .35s var(--soft), left .35s var(--soft), width .35s var(--soft), background .3s, box-shadow .3s, opacity .2s .05s;
+  background: linear-gradient(180deg, rgba(168, 218, 255, 0.22) 0%, rgba(120, 180, 248, 0.11) 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(235, 248, 255, 0.36),
+    inset 0 -1px 0 rgba(140, 200, 255, 0.12),
+    0 4px 14px rgba(4, 10, 20, 0.32);
+  transition: transform .48s var(--soft), top .32s var(--soft), bottom .32s var(--soft), background .25s, box-shadow .25s, opacity .12s;
 }
-.lensrow {
-  position: absolute;
-  top: 0;
-  left: 0;
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  color: var(--kryo);
-  opacity: 0;
-  transition: opacity .18s, transform .5s var(--soft), top .35s var(--soft), left .35s var(--soft), scale .35s var(--soft);
-}
-.lensrow .li { display: grid; justify-items: center; gap: 2px; padding: 7px 0 6px; font: 600 10.5px var(--font); }
-.lensrow svg { width: 24px; height: 24px; }
+/* Fallback без WebGL: одна копия текста, 0 двоения */
 .tabbar.lens .bubble {
-  top: -8px;
-  bottom: -8px;
-  left: -8px;
-  width: calc((100% - 10px) / 4 + 26px);
-  background: var(--lens);
-  box-shadow: inset 0 1px 1px rgba(230, 245, 255, 0.45), 0 0 0 .75px rgba(140, 200, 255, 0.35), 0 12px 28px rgba(2, 8, 20, 0.6);
+  top: 2px;
+  bottom: 2px;
+  background: linear-gradient(180deg, rgba(180, 224, 255, 0.28) 0%, rgba(124, 186, 250, 0.15) 100%);
+  box-shadow:
+    inset 0 1px 1px rgba(242, 250, 255, 0.56),
+    0 0 0 .75px rgba(168, 218, 255, 0.38),
+    0 10px 24px rgba(2, 8, 20, 0.55);
 }
-.tabbar.lens .lensrow { opacity: 1; top: 13px; left: 13px; scale: 1.12; }
-.tabbar.dragging .bubble { transition: top .35s var(--soft), bottom .35s var(--soft), left .35s var(--soft), width .35s var(--soft), background .3s, box-shadow .3s; }
-.tabbar.dragging .lensrow { transition: top .35s var(--soft), left .35s var(--soft), scale .35s var(--soft); }
+.tabbar.dragging .bubble { transition: top .32s var(--soft), bottom .32s var(--soft), background .25s, box-shadow .25s; }
 
-.lenscv { position: fixed; z-index: 5; pointer-events: none; opacity: 0; transition: opacity .14s; }
+/* Единый WebGL Liquid Glass слой прямо внутри .tabbar: 0 двоения, живая рефракция и прозрачность */
+.lenscv {
+  position: absolute;
+  z-index: 5;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity .12s ease-out;
+}
 .lenscv.on { opacity: 1; transition: none; }
-.tabbar.gl .bubble { opacity: 0; transition: opacity .08s; }
-.tabbar.gl button[aria-current="page"] { color: var(--tab-ink); }
+.tabbar.gl .bubble,
+.tabbar.gl button { opacity: 0; transition: none !important; }
 body.sheet-open .lenscv { opacity: 0; }
 
 /* ── шторка с каскадом шагов ── */
@@ -1252,7 +1248,7 @@ button:focus-visible, a:focus-visible, .pass:focus-visible { outline: 2px solid 
   </section>
 </div></div></div>
 
-<nav class="tabbar" id="tabbar" aria-label="Разделы"><span class="bubble" id="bubble"><span class="lensrow" id="lensrow" aria-hidden="true"></span></span>
+<nav class="tabbar" id="tabbar" aria-label="Разделы"><span class="bubble" id="bubble"></span>
   <button id="t-home" data-tab="home" data-title="Пропуск" aria-current="page"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M3.5 7A2.75 2.75 0 016.25 4.25h11.5A2.75 2.75 0 0120.5 7v2.1a2.4 2.4 0 000 4.8V17a2.75 2.75 0 01-2.75 2.75H6.25A2.75 2.75 0 013.5 17v-3.1a2.4 2.4 0 000-4.8zM8.4 9.1h7.2v1.7H8.4zm0 4.1h4.8v1.7H8.4z"/></svg>Пропуск</button>
   <button id="t-connect" data-tab="connect" data-title="Подключение"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M12 2.5l7.8 3.2v5.7c0 4.9-3.3 8.6-7.8 10.1-4.5-1.5-7.8-5.2-7.8-10.1V5.7zm3.9 6.6l-5.2 5.2-2.6-2.6-1.2 1.2 3.8 3.8 6.4-6.4z"/></svg>Подключение</button>
   <button id="t-plans" data-tab="plans" data-title="Тарифы"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.8l2.85 5.85 6.4.9-4.65 4.5 1.1 6.35L12 17.4l-5.7 3 1.1-6.35-4.65-4.5 6.4-.9z"/></svg>Тарифы</button>
@@ -1864,37 +1860,71 @@ button:focus-visible, a:focus-visible, .pass:focus-visible { outline: 2px solid 
   pass.addEventListener("click", flip);
   pass.addEventListener("keydown", function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); flip(); } });
 
-  // панель вкладок с WebGL-линзой
-  var bubble = $("bubble"), lensrow = $("lensrow"), tabW = 0, tabIdx = 0;
-  lensrow.innerHTML = Array.prototype.map.call(tb.querySelectorAll("button"), function (b) {
-    return '<span class="li">' + b.querySelector("svg").outerHTML + b.textContent.trim() + "</span>";
-  }).join("");
-  function place(x) { bubble.style.transform = "translateX(" + x + "px)"; lensrow.style.transform = "translateX(" + -x + "px)"; lensrow.style.transformOrigin = (tabW / 2) + "px 50%"; }
-  function measure() { var w = tb.clientWidth - 10; tabW = w / 4; lensrow.style.width = w + "px"; place(tabIdx * tabW); }
+  // Панель вкладок с оптической WebGL Liquid Glass линзой (iOS 26+, 0 двоения, живая прозрачность)
+  var bubble = $("bubble"), tabW = 0, tabIdx = 0;
+  function place(x) { bubble.style.transform = "translateX(" + x + "px)"; }
+  function measure() { var w = tb.clientWidth - 10; tabW = w / 4; place(tabIdx * tabW); }
   measure(); addEventListener("resize", measure);
 
   var GL = (function () {
-    var cv = document.createElement("canvas"); cv.className = "lenscv"; cv.setAttribute("aria-hidden", "true"); document.body.appendChild(cv);
+    var cv = document.createElement("canvas"); cv.className = "lenscv"; cv.setAttribute("aria-hidden", "true"); tb.appendChild(cv);
     var gl = null; try { gl = cv.getContext("webgl", { premultipliedAlpha: true, antialias: false, alpha: true }); } catch (e) {}
     if (!gl) { cv.remove(); return null; }
     var VS = "attribute vec2 a;varying vec2 v;void main(){v=vec2(a.x*.5+.5,.5-a.y*.5);gl_Position=vec4(a,0.,1.);}";
     var FS = [
-      "precision highp float;varying vec2 v;uniform sampler2D t;uniform vec2 res,c,hb;uniform float mag,e,dark;",
+      "precision highp float;",
+      "varying vec2 v;",
+      "uniform sampler2D t;",
+      "uniform vec2 res,c,hb;",
+      "uniform float mag,e,vel,dpr;",
       "float sd(vec2 p,vec2 b){float r=min(b.x,b.y);vec2 q=abs(p)-b+r;return length(max(q,0.))+min(max(q.x,q.y),0.)-r;}",
       "vec4 tx(vec2 p){return texture2D(t,clamp(p/res,0.,1.));}",
-      "void main(){vec2 p=v*res;vec2 d=p-c;float s=sd(d,hb);",
-      " float sh=.22*e*(1.-smoothstep(-6.,16.,sd(d-vec2(0.,6.),hb)));",
-      " float a=clamp(.5-s,0.,1.);",
-      " vec2 k=vec2(.5,0.);vec2 n=normalize(vec2(sd(d+k.xy,hb)-sd(d-k.xy,hb),sd(d+k.yx,hb)-sd(d-k.yx,hb))+1e-5);",
-      " float edge=max(8.,min(hb.x,hb.y)*.8);float w=clamp(-s/edge,0.,1.);float bend=pow(1.-w,1.8)*e;",
-      " vec2 base=c+d/mag;vec2 off=n*bend*28.;float ca=bend*2.4;",
-      " vec4 m=tx(base+off);vec4 r1=tx(base+off+n*ca);vec4 b1=tx(base+off-n*ca);vec4 col=vec4(mix(m.r,r1.r,r1.a*m.a),m.g,mix(m.b,b1.b,b1.a*m.a),m.a);",
-      " vec4 wash=vec4(vec3(.12,.18,.26),1.)*.26;col+=wash*(1.-col.a);",
-      " col.rgb=mix(col.rgb,vec3(col.a),.05*e);col.rgb*=1.-.15*pow(1.-w,3.)*e;",
-      " float lit=max(dot(n,normalize(vec2(-.55,-.85))),0.)*.9+max(dot(n,normalize(vec2(.6,.8))),0.)*.45;",
-      " float sp=clamp(pow(1.-w,6.)*lit*.7+smoothstep(1.2,0.,-s)*.55,0.,1.)*e;",
-      " col=col*(1.-sp)+vec4(vec3(.82,.93,1.),1.)*sp;",
-      " gl_FragColor=col*a+vec4(0.,0.,0.,sh)*(1.-a);}"].join("\n");
+      "vec4 over(vec4 fg,vec4 bg){return fg+bg*(1.-fg.a);}",
+      "void main(){",
+      "  vec2 p=v*res;",
+      "  vec2 d=p-c;",
+      "  float s=sd(d,hb);",
+      "  float aa=clamp(.5-s/dpr,0.,1.);",
+      "  // 1) Снаружи линзы: 1:1 чёткие иконки/текст на прозрачном фоне + мягкая тень парящей капли",
+      "  vec4 outerIcons=tx(p);",
+      "  float shD=sd(d-vec2(0.,5.*dpr),hb+vec2(2.*dpr));",
+      "  float sh=0.34*e*(1.-smoothstep(-4.*dpr,18.*dpr,shD))*(1.-aa);",
+      "  vec4 outside=over(outerIcons,vec4(0.,0.,0.,sh));",
+      "  // 2) Внутри линзы: оптическое увеличение + кривизна краёв + хроматическая дисперсия + френелевский хрусталь",
+      "  float edge=max(10.*dpr,min(hb.x,hb.y)*0.94);",
+      "  float w=clamp(-s/edge,0.,1.);",
+      "  vec2 k=vec2(.75*dpr,0.);",
+      "  vec2 n=normalize(vec2(sd(d+k.xy,hb)-sd(d-k.xy,hb),sd(d+k.yx,hb)-sd(d-k.yx,hb))+1e-5);",
+      "  float bend=pow(1.-w,2.1)*e;",
+      "  vec2 base=c+d/mag;",
+      "  vec2 off=n*bend*(22.*dpr);",
+      "  float ca=bend*(2.4*dpr);",
+      "  vec4 m=tx(base+off);",
+      "  vec4 r1=tx(base+off+n*ca);",
+      "  vec4 b1=tx(base+off-n*ca);",
+      "  vec4 refr=vec4(mix(m.r,r1.r,.82),m.g,mix(m.b,b1.b,.82),max(m.a,max(r1.a,b1.a)));",
+      "  // Кристально чистое ледяное стекло (живой фон просвечивает насквозь!)",
+      "  float rimBand=pow(1.-w,3.2);",
+      "  float glassA=mix(0.08,0.22,rimBand)*(0.55+0.45*e);",
+      "  vec3 glassRgb=mix(vec3(0.46,0.74,1.0),vec3(0.86,0.96,1.0),rimBand);",
+      "  // Деликатный купольный блик (без молочной дымки)",
+      "  float dome=smoothstep(0.10,-0.96,d.y/max(1.,hb.y))*0.10*e;",
+      "  float gA=clamp(glassA+dome,0.,0.34);",
+      "  vec4 glassBg=vec4(min((glassRgb*glassA)+vec3(0.88,0.96,1.0)*dome,vec3(gA)),gA);",
+      "  vec4 inside=over(refr,glassBg);",
+      "  // Острый направленный спекулярный свет (реагирует на скорость свайпа vel)",
+      "  vec2 lTop=normalize(vec2(-0.42-vel*0.38,-0.92));",
+      "  vec2 lBot=normalize(vec2(0.50-vel*0.24,0.86));",
+      "  float litTop=pow(max(dot(n,lTop),0.),1.6);",
+      "  float litBot=pow(max(dot(n,lBot),0.),1.8);",
+      "  float bevel=smoothstep(1.85*dpr,0.,-s);",
+      "  float specTop=clamp(pow(1.-w,7.2)*litTop*0.85+bevel*(0.34+0.62*litTop),0.,1.)*(0.45+0.55*e);",
+      "  float specBot=clamp(pow(1.-w,6.0)*litBot*0.44+bevel*litBot*0.34,0.,1.)*e;",
+      "  float spA=clamp(specTop+specBot*0.75,0.,0.92);",
+      "  vec3 spRgb=min(vec3(0.90,0.97,1.0)*specTop+vec3(0.56,0.86,1.0)*specBot,vec3(spA));",
+      "  inside=over(vec4(spRgb,spA),inside);",
+      "  gl_FragColor=mix(outside,inside,aa);",
+      "}"].join("\n");
     function sh(type, src) { var o = gl.createShader(type); gl.shaderSource(o, src); gl.compileShader(o); if (!gl.getShaderParameter(o, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(o)); return o; }
     var pr = gl.createProgram();
     try { gl.attachShader(pr, sh(gl.VERTEX_SHADER, VS)); gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, FS)); gl.linkProgram(pr); if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) throw new Error("link"); }
@@ -1902,71 +1932,81 @@ button:focus-visible, a:focus-visible, .pass:focus-visible { outline: 2px solid 
     gl.useProgram(pr);
     var buf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, buf); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
     var al = gl.getAttribLocation(pr, "a"); gl.enableVertexAttribArray(al); gl.vertexAttribPointer(al, 2, gl.FLOAT, false, 0, 0);
-    var U = {}; ["res", "c", "hb", "mag", "e", "dark"].forEach(function (n) { U[n] = gl.getUniformLocation(pr, n); });
+    var U = {}; ["res", "c", "hb", "mag", "e", "vel", "dpr"].forEach(function (n) { U[n] = gl.getUniformLocation(pr, n); });
     var tex = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, tex); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
     [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]].forEach(function (q) { gl.texParameteri(gl.TEXTURE_2D, q[0], q[1]); });
 
     var src = document.createElement("canvas"), sx = src.getContext("2d");
-    var M = 22, dpr = 1, W = 0, H = 0, bw = 0, bh = 0, items = [], col = {}, imgs = {}, hlDrawn = -2, dirty = true;
+    var MX = 24, MY = 18, dpr = 1, W = 0, H = 0, bw = 0, bh = 0, items = [], col = {}, imgs = {}, hlDrawn = -2, dirty = true;
     var FONT = '600 10.5px -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, "Segoe UI", Roboto, sans-serif';
-    var X = { v: 0, t: 0, s: 0 }, Wd = { v: 0, t: 0, s: 0 }, Ht = { v: 0, t: 0, s: 0 }, on = false, phase = "", raf = 0, last = 0;
+    var X = { v: 0, t: 0, s: 0 }, Wd = { v: 0, t: 0, s: 0 }, Ht = { v: 0, t: 0, s: 0 }, velSm = 0, on = false, phase = "", raf = 0, last = 0;
     var pillH = 0, pillW = 0, expH = 0, expW = 0;
     function tok(n) { return getComputedStyle(document.documentElement).getPropertyValue(n).trim(); }
     function icon(i, color) {
       var key = i + color; if (imgs[key]) return imgs[key];
-      var svg = tb.querySelectorAll("button svg")[i].outerHTML.replace("<svg ", '<svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" ').replace('fill="currentColor"', 'fill="' + color + '"');
-      var im = new Image(); im.onload = function () { dirty = true; }; im.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg); imgs[key] = im; return im;
+      var svg = tb.querySelectorAll("button svg")[i].outerHTML.replace("<svg ", '<svg xmlns="http://www.w3.org/2000/svg" width="72" height="72" ').replace('fill="currentColor"', 'fill="' + color + '"');
+      var im = new Image(); im.onload = function () { dirty = true; if (on && !raf) renderOnce(); }; im.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg); imgs[key] = im; return im;
     }
+    function preloadIcons() {
+      var ink = tok("--tab-ink") || "rgba(212,228,244,0.62)", act = "#a8dcff";
+      for (var i = 0; i < 4; i++) { icon(i, ink); icon(i, act); }
+    }
+    preloadIcons();
+
     function layout() {
-      var r = tb.getBoundingClientRect(); dpr = Math.min(3, devicePixelRatio || 1); bw = r.width; bh = r.height; W = bw + 2 * M; H = bh + 2 * M;
-      cv.style.left = (r.left - M) + "px"; cv.style.top = (r.top - M) + "px"; cv.style.width = W + "px"; cv.style.height = H + "px";
+      var r = tb.getBoundingClientRect(); dpr = Math.min(3, devicePixelRatio || 1); bw = r.width; bh = r.height; W = bw + 2 * MX; H = bh + 2 * MY;
+      cv.style.left = -MX + "px"; cv.style.top = -MY + "px"; cv.style.width = W + "px"; cv.style.height = H + "px";
       cv.width = src.width = Math.round(W * dpr); cv.height = src.height = Math.round(H * dpr);
       items = Array.prototype.map.call(tb.querySelectorAll("button"), function (b) {
         var ir = b.querySelector("svg").getBoundingClientRect(), rg = document.createRange(); rg.selectNodeContents(b.lastChild); var lr = rg.getBoundingClientRect();
         return { ix: ir.left - r.left, iy: ir.top - r.top, iw: ir.width, ih: ir.height, lx: lr.left - r.left + lr.width / 2, ly: lr.top - r.top + lr.height / 2, label: b.textContent.trim() };
       });
-      pillH = bh - 10; pillW = tabW; expH = bh + 14; expW = tabW + 28;
-      col = { bg: "#080e15", bar: getComputedStyle(tb).backgroundColor, edge: tok("--bar-edge"), ink: tok("--tab-ink"), kryo: tok("--kryo"), dark: 1 };
+      pillH = bh - 10; pillW = tabW; expH = bh + 12; expW = tabW + 24;
+      col = { ink: tok("--tab-ink") || "rgba(212,228,244,0.62)", act: "#a8dcff" };
       gl.viewport(0, 0, cv.width, cv.height); dirty = true;
     }
     function draw(hl) {
-      sx.setTransform(dpr, 0, 0, dpr, 0, 0); sx.clearRect(0, 0, W, H);
-      var rr = bh / 2; sx.beginPath(); sx.moveTo(M + rr, M); sx.arcTo(M + bw, M, M + bw, M + bh, rr); sx.arcTo(M + bw, M + bh, M, M + bh, rr); sx.arcTo(M, M + bh, M, M, rr); sx.arcTo(M, M, M + bw, M, rr); sx.closePath();
-      sx.fillStyle = col.bg; sx.fill(); sx.fillStyle = col.bar; sx.fill(); sx.strokeStyle = col.edge; sx.lineWidth = .75; sx.stroke();
+      sx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      sx.clearRect(0, 0, W, H);
       sx.font = FONT; sx.textAlign = "center"; sx.textBaseline = "middle";
       items.forEach(function (it, i) {
-        var c = i === hl ? col.kryo : col.ink, im = icon(i, c);
-        if (im.complete && im.naturalWidth) sx.drawImage(im, M + it.ix, M + it.iy, it.iw, it.ih);
-        sx.fillStyle = c; sx.fillText(it.label, M + it.lx, M + it.ly + .5);
+        var c = i === hl ? col.act : col.ink, im = icon(i, c);
+        if (im.complete && im.naturalWidth) sx.drawImage(im, MX + it.ix, MY + it.iy, it.iw, it.ih);
+        sx.fillStyle = c; sx.fillText(it.label, MX + it.lx, MY + it.ly + .5);
       });
       gl.bindTexture(gl.TEXTURE_2D, tex); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, src);
       hlDrawn = hl; dirty = false;
     }
-    function center(i) { return M + 5 + tabW * (i + .5); }
+    function center(i) { return MX + 5 + tabW * (i + .5); }
     function clampX(x) { return Math.max(center(0) - 8, Math.min(center(3) + 8, x)); }
     function spring(o, k, c, dt) { var a = (o.t - o.v) * k - o.s * c; o.s += a * dt; o.v += o.s * dt; }
+    function renderOnce() {
+      var hl = Math.max(0, Math.min(3, Math.floor((X.v - MX - 5) / tabW)));
+      if (dirty || hl !== hlDrawn) draw(hl);
+      var sq = Math.min(Math.abs(X.s) / 2200, .24), w = Wd.v * (1 + sq), h = Ht.v * (1 - sq * .42);
+      var e = Math.max(0, Math.min(1, (Ht.v - pillH) / Math.max(1, expH - pillH)));
+      velSm += (Math.max(-1, Math.min(1, X.s / 900)) - velSm) * 0.22;
+      gl.uniform2f(U.res, W * dpr, H * dpr); gl.uniform2f(U.c, X.v * dpr, (MY + bh / 2) * dpr); gl.uniform2f(U.hb, w / 2 * dpr, h / 2 * dpr);
+      gl.uniform1f(U.mag, 1 + .16 * e); gl.uniform1f(U.e, e); gl.uniform1f(U.vel, velSm); gl.uniform1f(U.dpr, dpr);
+      gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); gl.drawArrays(gl.TRIANGLES, 0, 3);
+    }
     function frame(now) {
       var dt = Math.min(.032, (now - last) / 1000 || .016); last = now;
-      spring(X, 420, 30, dt); spring(Wd, 520, 34, dt); spring(Ht, 520, 34, dt);
-      var hl = Math.max(0, Math.min(3, Math.floor((X.v - M - 5) / tabW)));
-      if (dirty || hl !== hlDrawn) draw(hl);
-      var sq = Math.min(Math.abs(X.s) / 2600, .2), w = Wd.v * (1 + sq), h = Ht.v * (1 - sq * .45);
-      var e = Math.max(0, Math.min(1, (Ht.v - pillH) / (expH - pillH)));
-      gl.uniform2f(U.res, W * dpr, H * dpr); gl.uniform2f(U.c, X.v * dpr, (M + bh / 2) * dpr); gl.uniform2f(U.hb, w / 2 * dpr, h / 2 * dpr);
-      gl.uniform1f(U.mag, 1 + .2 * e); gl.uniform1f(U.e, e); gl.uniform1f(U.dark, 1);
-      gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); gl.drawArrays(gl.TRIANGLES, 0, 3);
-      if (phase === "settle" && Math.abs(X.v - X.t) < 1.2 && Math.abs(X.s) < 60) { phase = "shrink"; Wd.t = pillW; Ht.t = pillH; }
-      if (phase === "shrink" && Math.abs(Ht.v - pillH) < .8 && Math.abs(Ht.s) < 40) { phase = ""; on = false; cv.classList.remove("on"); tb.classList.remove("gl"); raf = 0; return; }
+      spring(X, 390, 26, dt); spring(Wd, 460, 28, dt); spring(Ht, 460, 28, dt);
+      renderOnce();
+      if (phase === "settle" && Math.abs(X.v - X.t) < 1.2 && Math.abs(X.s) < 55) { phase = "shrink"; Wd.t = pillW; Ht.t = pillH; }
+      if (phase === "shrink" && Math.abs(Ht.v - pillH) < .7 && Math.abs(Ht.s) < 35) { phase = ""; on = false; cv.classList.remove("on"); tb.classList.remove("gl"); raf = 0; return; }
       raf = requestAnimationFrame(frame);
     }
     function run() { if (!raf) { last = performance.now(); raf = requestAnimationFrame(frame); } }
     return {
       press: function (clientX) {
-        if (!on) { layout(); X.v = center(tabIdx); X.s = 0; Wd.v = pillW; Ht.v = pillH; Wd.s = Ht.s = 0; }
-        on = true; phase = "hold"; Wd.t = expW; Ht.t = expH; X.t = clampX(clientX - tb.getBoundingClientRect().left + M);
+        if (!on) { layout(); X.v = center(tabIdx); X.s = 0; Wd.v = pillW; Ht.v = pillH; Wd.s = Ht.s = 0; velSm = 0; }
+        on = true; phase = "hold"; Wd.t = expW; Ht.t = expH; X.t = clampX(clientX - tb.getBoundingClientRect().left + MX);
+        renderOnce();
         cv.classList.add("on"); tb.classList.add("gl"); run();
       },
-      move: function (clientX) { if (on) X.t = clampX(clientX - tb.getBoundingClientRect().left + M); },
+      move: function (clientX) { if (on) X.t = clampX(clientX - tb.getBoundingClientRect().left + MX); },
       release: function (i) { if (!on) return; X.t = center(i); phase = "settle"; run(); },
       relayout: function () { if (!on) dirty = true; }
     };
