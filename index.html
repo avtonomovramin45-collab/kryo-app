@@ -347,8 +347,18 @@ h1 {
   perspective: 1200px;
   -webkit-perspective: 1200px;
 }
+/* Разделяем наклон от гироскопа (.pass-tilt) и 3D-переворот (.pass) на два независимых слоя:
+   гироскоп больше НИКОГДА не сбивает и не рвёт 720ms-анимацию переворота! */
+.pass-tilt {
+  position: relative;
+  transform-style: preserve-3d;
+  -webkit-transform-style: preserve-3d;
+  transform: rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)) scale(var(--press, 1));
+  transition: transform .42s var(--soft);
+  will-change: transform;
+}
+.passbox.tilting .pass-tilt { transition: transform .09s linear; }
 .pass {
-  --flip: 0deg;
   position: relative;
   aspect-ratio: 1.62;
   max-width: 100%;
@@ -356,12 +366,11 @@ h1 {
   -webkit-transform-style: preserve-3d;
   cursor: pointer;
   touch-action: pan-y;
-  transform: rotateX(var(--rx, 0deg)) rotateY(calc(var(--flip) + var(--ry, 0deg))) scale(var(--press, 1));
-  transition: transform .72s var(--soft);
+  transform: rotateY(0deg);
+  transition: transform .68s var(--soft);
   will-change: transform;
 }
-.pass.flip { --flip: 180deg; }
-.passbox.tilting .pass { transition: transform .12s ease-out; }
+.pass.flip { transform: rotateY(180deg); }
 
 .face {
   position: absolute;
@@ -1109,7 +1118,7 @@ button:focus-visible, a:focus-visible, .pass:focus-visible { outline: 2px solid 
       <div class="pass-ghost" aria-hidden="true">KRYO</div>
       <div class="glowbox" aria-hidden="true"><i class="g2"></i><i class="g1"></i></div>
       <canvas class="ledgl" id="ledgl" aria-hidden="true"></canvas>
-      <div class="pass-scene"><div class="pass" id="pass" role="button" tabindex="0" aria-label="Пропуск Kryo, нажмите, чтобы перевернуть">
+      <div class="pass-scene"><div class="pass-tilt" id="pass-tilt"><div class="pass" id="pass" role="button" tabindex="0" aria-label="Пропуск Kryo, нажмите, чтобы перевернуть">
         <div class="face front"><span class="rim" aria-hidden="true"></span>
           <canvas class="ice" id="ice1" aria-hidden="true"></canvas>
           <canvas class="orb" id="orb" aria-hidden="true"></canvas><span class="glare"></span>
@@ -1129,7 +1138,7 @@ button:focus-visible, a:focus-visible, .pass:focus-visible { outline: 2px solid 
           <div class="pnobig" id="pnobig">000021</div>
           <div style="position:relative;min-width:0"><div class="k">Номер пропуска</div><div class="v">Назовите его в поддержке</div><p>Второе устройство: откройте бота на нём и нажмите «Подключение».</p></div>
         </div>
-      </div></div>
+      </div></div></div>
     </div>
 
     <div class="bento2 rv" style="--i:2">
@@ -1943,39 +1952,68 @@ button:focus-visible, a:focus-visible, .pass:focus-visible { outline: 2px solid 
   }
   setupRefraction(); addEventListener("resize", setupRefraction);
 
-  // наклон пропуска + мягкий параллакс арктического фона
+  // наклон пропуска (.pass-tilt) + изолированный 3D-переворот (.pass) + сглаженный iOS-гироскоп без gimbal-lock
   var pass = $("pass"), passBox = pass.closest(".passbox"), bgEl = $("backdrop");
+  var isFlipping = false, gyro = false, baseBeta = null, baseGamma = null, gX = 0, gY = 0;
   function setBgParallax(px, py) {
     if (calm || !bgEl) return;
     bgEl.style.setProperty("--px", px.toFixed(1) + "px");
     bgEl.style.setProperty("--py", py.toFixed(1) + "px");
   }
-  function tilt(x, y) {
+  function tilt(x, y, fromGyro) {
     x = Math.max(-1, Math.min(1, x)); y = Math.max(-1, Math.min(1, y));
-    passBox.style.setProperty("--ry", (x * 7.5).toFixed(2) + "deg"); passBox.style.setProperty("--rx", (-y * 6).toFixed(2) + "deg");
-    passBox.style.setProperty("--gx", (50 + x * 45).toFixed(1) + "%"); passBox.style.setProperty("--gy", (35 + y * 45).toFixed(1) + "%");
-    setBgParallax(-x * 7, -y * 5 - Math.min(14, ($("scroll").scrollTop || 0) * 0.04));
+    passBox.style.setProperty("--ry", (x * 7.2).toFixed(2) + "deg");
+    passBox.style.setProperty("--rx", (-y * 5.6).toFixed(2) + "deg");
+    passBox.style.setProperty("--gx", (50 + x * 44).toFixed(1) + "%");
+    passBox.style.setProperty("--gy", (35 + y * 44).toFixed(1) + "%");
+    // При гироскопе НЕ трогаем .backdrop 60×/сек, чтобы iOS WebKit не пересчитывал backdrop-filter!
+    if (!fromGyro) setBgParallax(-x * 7, -y * 5 - Math.min(14, ($("scroll").scrollTop || 0) * 0.04));
     CryoOrb.setTilt(x, y);
   }
-  function untilt() { passBox.classList.remove("tilting"); tilt(0, -.42); }
+  function untilt() { if (gyro) return; passBox.classList.remove("tilting"); tilt(0, -.42, false); }
   untilt();
   pass.addEventListener("pointermove", function (e) {
+    if (gyro || e.pointerType === "touch" || isFlipping) return;
     var r = pass.getBoundingClientRect(); passBox.classList.add("tilting");
-    tilt((e.clientX - r.left) / r.width * 2 - 1, (e.clientY - r.top) / r.height * 2 - 1);
+    tilt((e.clientX - r.left) / r.width * 2 - 1, (e.clientY - r.top) / r.height * 2 - 1, false);
   });
   pass.addEventListener("pointerleave", untilt); pass.addEventListener("pointercancel", untilt);
   pass.addEventListener("pointerdown", function () { passBox.style.setProperty("--press", ".972"); });
   addEventListener("pointerup", function () { passBox.style.setProperty("--press", "1"); });
-  var gyro = false;
-  function onOrient(e) { if (e.gamma == null) return; gyro = true; passBox.classList.add("tilting"); tilt(e.gamma / 28, (e.beta - 50) / 28); }
+
+  function onOrient(e) {
+    if (e.gamma == null || e.beta == null || isFlipping || tabBusy || document.hidden || $("home").hidden) return;
+    gyro = true;
+    // Автокалибровка к реальному углу, под которым человек держит телефон + плавный авто-дрейф
+    if (baseBeta === null) { baseBeta = Math.max(10, Math.min(82, e.beta)); baseGamma = Math.max(-35, Math.min(35, e.gamma)); }
+    var clampedB = Math.max(10, Math.min(84, e.beta));
+    baseBeta += (clampedB - baseBeta) * 0.006;
+    // Защита от iOS gimbal-lock: около вертикали (>76°) плавно гасим gamma, чтобы знак не прыгал ±90°!
+    var gAtt = Math.max(0, Math.min(1, (86 - Math.abs(e.beta)) / 14));
+    var rawX = ((e.gamma - baseGamma) / 26) * gAtt;
+    var rawY = (clampedB - baseBeta) / 24;
+    rawX = Math.max(-1, Math.min(1, rawX)); rawY = Math.max(-1, Math.min(1, rawY));
+    // Мягкий ФНЧ убирает микродрожь рук
+    gX += (rawX - gX) * 0.14; gY += (rawY - gY) * 0.14;
+    passBox.classList.add("tilting");
+    tilt(gX, gY, true);
+  }
   function askGyro() {
     var D = window.DeviceOrientationEvent;
     if (gyro || !D || typeof D.requestPermission !== "function") return;
     D.requestPermission().then(function (p) { if (p === "granted") addEventListener("deviceorientation", onOrient); }).catch(function () {});
   }
   if (window.DeviceOrientationEvent && typeof DeviceOrientationEvent.requestPermission !== "function") addEventListener("deviceorientation", onOrient);
-  var flipT; function flip() { askGyro(); CryoOrb.pulse(); passBox.classList.remove("tilting"); pass.classList.toggle("flip"); haptic("medium");
-    passBox.classList.add("flipping"); clearTimeout(flipT); flipT = setTimeout(function () { passBox.classList.remove("flipping"); }, 680); }
+  var flipT;
+  function flip() {
+    askGyro(); CryoOrb.pulse();
+    isFlipping = true;
+    pass.classList.toggle("flip");
+    haptic("medium");
+    passBox.classList.add("flipping");
+    clearTimeout(flipT);
+    flipT = setTimeout(function () { isFlipping = false; passBox.classList.remove("flipping"); }, 700);
+  }
   pass.addEventListener("click", flip);
   pass.addEventListener("keydown", function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); flip(); } });
 
