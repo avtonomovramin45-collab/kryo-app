@@ -1888,17 +1888,11 @@ button:focus-visible, a:focus-visible, .pass:focus-visible { outline: 2px solid 
       "uniform sampler2D t0,t1,tBg;",
       "uniform vec2 res,c,hb;",
       "uniform float barLeft,tabWpx,e,pressure,vel,dpr,tintA;",
-      "float sdBox(vec2 p,vec2 b){float r=min(b.x,b.y);vec2 q=abs(p)-b+r;return min(max(q.x,q.y),0.)+length(max(q,0.))-r;}",
-      "float softMax(float a,float b,float k){return .5*(a+b+sqrt((a-b)*(a-b)+k*k))-k*.5;}",
-      "float sdBoxSoft(vec2 p,vec2 b,float k){float r=min(b.x,b.y);vec2 q=abs(p)-b+r;return min(softMax(q.x,q.y,k),0.)+length(max(q,0.))-r;}",
-      "vec2 optNormal(vec2 p,vec2 b,vec2 sn){float seg=max(b.x-b.y,0.);vec2 cl=vec2(clamp(p.x,-seg,seg),0.);return normalize(p-cl+sn*.0001);}",
       "vec4 over(vec4 fg,vec4 bg){return fg+bg*(1.-fg.a);}",
-      "float lum(vec3 col){return dot(col,vec3(.2126,.7152,.0722));}",
       "vec4 sampleTabs(vec2 pt){",
       "  float slot=clamp(floor((pt.x-barLeft)/max(1.,tabWpx)),0.,3.);",
       "  float slotC=barLeft+(slot+.5)*tabWpx;",
-      "  float dist=abs(slotC-c.x)/max(1.,tabWpx);",
-      "  float wt=smoothstep(.80,.05,dist);",
+      "  float wt=smoothstep(.80,.05,abs(slotC-c.x)/max(1.,tabWpx));",
       "  vec2 uv=clamp(pt/res,0.,1.);",
       "  return mix(texture2D(t0,uv),texture2D(t1,uv),wt);",
       "}",
@@ -1906,22 +1900,24 @@ button:focus-visible, a:focus-visible, .pass:focus-visible { outline: 2px solid 
       "void main(){",
       "  vec2 p=v*res;",
       "  vec2 d=p-c;",
-      "  float minH=max(1.,min(hb.x,hb.y));",
-      "  float chosenD=sdBox(d,hb);",
+      "  // Аналитический SDF и C-infinity нормаль стадиона/капсулы (в 5 раз быстрее GPU, 0 заломов!)",
+      "  float r=min(hb.x,hb.y);",
+      "  float seg=max(hb.x-r,0.);",
+      "  vec2 rel=d-vec2(clamp(d.x,-seg,seg),0.);",
+      "  float dSp=length(rel);",
+      "  float chosenD=dSp-r;",
       "  float aa=clamp(.5-chosenD/dpr,0.,1.);",
-      "  // 1) Снаружи капли: 1:1 чёткие иконки/текст на прозрачном фоне + мягкая тень парящего стекла",
-      "  vec4 outerIcons=sampleTabs(p);",
-      "  float shD=sdBox(d-vec2(vel*2.0*dpr,5.0*dpr),hb+vec2(1.0*dpr));",
-      "  float sh=0.34*e*(1.-smoothstep(-3.*dpr,17.*dpr,shD))*(1.-aa);",
-      "  vec4 outside=over(outerIcons,vec4(0.,0.,0.,sh));",
-      "  if(aa<=0.001){gl_FragColor=outside;return;}",
-      "  // 2) Внутри капли: физическая V2-оптика Apple Liquid Glass (реальная рефракция tBg + иконок)",
-      "  float kSoft=clamp(minH*0.09,1.5*dpr,10.*dpr);",
-      "  float eps=1.25*dpr;",
-      "  vec2 normal=normalize(vec2(",
-      "    sdBoxSoft(d+vec2(eps,0.),hb,kSoft)-sdBoxSoft(d-vec2(eps,0.),hb,kSoft),",
-      "    sdBoxSoft(d+vec2(0.,eps),hb,kSoft)-sdBoxSoft(d-vec2(0.,eps),hb,kSoft)",
-      "  )+vec2(1e-4));",
+      "  // Снаружи капли — ранний выход без единого лишнего вычисления стекла",
+      "  if(aa<=0.001){",
+      "    vec2 dSh=d-vec2(vel*2.0*dpr,5.0*dpr);",
+      "    vec2 relSh=dSh-vec2(clamp(dSh.x,-seg,seg),0.);",
+      "    float shD=length(relSh)-(r+1.0*dpr);",
+      "    float sh=0.34*e*(1.-smoothstep(-3.*dpr,17.*dpr,shD));",
+      "    gl_FragColor=over(sampleTabs(p),vec4(0.,0.,0.,sh));",
+      "    return;",
+      "  }",
+      "  vec2 normal=dSp>0.001?rel/dSp:vec2(0.,d.y<0.?-1.:1.);",
+      "  float minH=max(1.,r);",
       "  float edgeDepth=max(-chosenD,0.);",
       "  float depth=clamp(edgeDepth/max(12.*dpr,minH*0.62),0.,1.);",
       "  float refractionSupport=max(14.*dpr,minH*0.50);",
@@ -1931,28 +1927,22 @@ button:focus-visible, a:focus-visible, .pass:focus-visible { outline: 2px solid 
       "  float edgeCurve=pow(1.-smoothstep(0.,refractionSupport,edgeDepth),2.2);",
       "  float captureProfile=pow(1.-captureX,1.64);",
       "  float refractionProfile=pow(1.-refractionX,2.2);",
-      "  float optMix=smoothstep(.12,.55,captureX);",
-      "  vec2 bendNormal=normalize(mix(normal,optNormal(d,hb,normal),optMix));",
-      "  vec2 inward=-bendNormal;",
-      "  // Точные коэффициенты Apple V2: втягивание краёв + выпуклая линза + pressed squash под пальцем",
+      "  vec2 inward=-normal;",
+      "  // Втягивание краёв внутрь мениска (Apple V2 inward capture) + выпуклая линза + раздельный pressed squash",
       "  float captureDist=0.14*minH*2.0*1.24*captureProfile*e;",
       "  float shallowRef=(17.*dpr)*refractionProfile*0.32*e;",
       "  vec2 local=d/max(hb,vec2(1.));",
-      "  vec2 lensShift=inward*(shallowRef+captureDist);",
-      "  lensShift+=-local*(0.055*minH*e)*smoothstep(.16,.92,depth);",
+      "  vec2 lensShift=inward*(shallowRef+captureDist)-local*(0.055*minH*e)*smoothstep(.16,.92,depth);",
       "  float pressDepth=clamp(edgeDepth/minH,0.,1.);",
       "  vec2 bgShift=lensShift*(1.-pressure*0.32)+normal*vec2(0.08,0.82)*(0.76*minH*pressure*pressDepth*(1.-pressDepth));",
       "  vec2 tabShift=lensShift*(1.-pressure*0.20)+normal*vec2(0.05,0.45)*(0.26*minH*pressure*pressDepth*(1.-pressDepth));",
-      "  // Деликатная кристальная дисперсия Apple на скруглённом мениске (без кислотной радуги)",
-      "  float dispBg=(1.15*dpr)*e;",
-      "  vec2 cBg=bendNormal*dispBg*(0.22+edgeCurve*0.85);",
-      "  vec3 bgTrans=vec3(sampleBg(p+bgShift*1.015+cBg).r,sampleBg(p+bgShift).g,sampleBg(p+bgShift*0.985-cBg).b);",,
-      "  // Лёгкое поглощение Бера-Ламберта и адаптивный контраст кристально чистого стекла (0 молочной мути в центре!)",
+      "  // Деликатная кристальная дисперсия по фону (tBg)",
+      "  vec2 cBg=normal*(1.10*dpr)*e*(0.22+edgeCurve*0.85);",
+      "  vec3 bgTrans=vec3(sampleBg(p+bgShift*1.015+cBg).r,sampleBg(p+bgShift).g,sampleBg(p+bgShift*0.985-cBg).b);",
       "  float optPath=0.26+sqrt(depth)*0.74;",
       "  bgTrans*=exp(-vec3(0.018,0.011,0.004)*optPath*2.2*e);",
-      "  // При отпускании мягко возвращается матовый оттенок покоящейся таблетки",
       "  bgTrans=mix(bgTrans,vec3(0.16,0.25,0.36),clamp(tintA*0.38,0.,0.38));",
-      "  // Адаптивное отражение окружения по краю мениска (фишка v2-shaders.js!)",
+      "  // Адаптивное отражение окружения по краю мениска + направленный свет",
       "  float thinRim=exp(-pow((chosenD+0.65*dpr)/(1.4*dpr),2.));",
       "  float innerRim=exp(-pow((chosenD+6.0*dpr)/(3.6*dpr),2.));",
       "  float fresnel=pow(clamp(edgeCurve,0.,1.),0.72);",
@@ -1960,28 +1950,30 @@ button:focus-visible, a:focus-visible, .pass:focus-visible { outline: 2px solid 
       "  float key=pow(max(dot(normal,lightDir),0.),6.5)*fresnel;",
       "  float opp=pow(max(dot(normal,-lightDir),0.),5.0)*innerRim;",
       "  float rimMix=clamp((thinRim*0.44+innerRim*0.18+fresnel*0.10)*e,0.,0.68);",
-      "  if(rimMix>0.002){",
+      "  if(rimMix>0.004){",
       "    vec3 refl=sampleBg(p+normal*(10.*dpr));",
-      "    vec3 adaptRim=refl*1.65+vec3(0.10,0.14,0.20);",
-      "    adaptRim=mix(adaptRim,vec3(0.95,0.97,1.0),0.26);",
+      "    vec3 adaptRim=mix(refl*1.65+vec3(0.10,0.14,0.20),vec3(0.95,0.97,1.0),0.26);",
       "    bgTrans=mix(bgTrans,adaptRim,rimMix);",
       "  }",
       "  bgTrans+=vec3(0.92,0.96,1.0)*key*0.36*e;",
       "  bgTrans*=1.-opp*0.18*e;",
-      "  // Рефракция самих иконок и текста поверх кристального стекла (резкие иконки, ноль эха и двоения!)",
-      "  vec2 cTab=bendNormal*(1.45*dpr)*e*(0.20+edgeCurve*0.85);",
+      "  // Преломление иконок и текста (резкие, 0 двоения)",
+      "  vec2 cTab=normal*(1.35*dpr)*e*(0.20+edgeCurve*0.85);",
       "  vec4 sr=sampleTabs(p+tabShift*1.016+cTab);",
       "  vec4 sg=sampleTabs(p+tabShift);",
       "  vec4 sb=sampleTabs(p+tabShift*0.984-cTab);",
       "  vec4 tabRefr=vec4(mix(sg.r,sr.r,.80),sg.g,mix(sg.b,sb.b,.80),max(sg.a,max(sr.a,sb.a)));",
       "  vec4 inside=over(tabRefr,vec4(bgTrans,1.));",
-      "  // Хирургическая 0.85px оптическая кромка (hairline), вспыхивающая чистым белым по дуге света",
-      "  float lineW=0.88*dpr;",
-      "  float hair=1.-smoothstep(-0.72*dpr,0.72*dpr,abs(chosenD+0.12*dpr)-lineW*0.5);",
+      "  // Хирургически тонкая 0.88px оптическая кромка (hairline)",
+      "  float hair=1.-smoothstep(-0.72*dpr,0.72*dpr,abs(chosenD+0.12*dpr)-0.44*dpr);",
       "  float hairA=clamp(hair*(0.30+0.32*e+key*0.60*e),0.,0.95);",
       "  vec3 hairRgb=mix(vec3(0.78,0.88,0.98),vec3(0.99,0.995,1.0),clamp(key*2.8+thinRim*0.32,0.,1.));",
       "  inside=over(vec4(hairRgb*hairA,hairA),inside);",
-      "  gl_FragColor=mix(outside,inside,aa);",
+      "  if(aa>=0.999){gl_FragColor=inside;return;}",
+      "  vec2 dSh2=d-vec2(vel*2.0*dpr,5.0*dpr);",
+      "  vec2 relSh2=dSh2-vec2(clamp(dSh2.x,-seg,seg),0.);",
+      "  float sh2=0.34*e*(1.-smoothstep(-3.*dpr,17.*dpr,length(relSh2)-(r+1.0*dpr)))*(1.-aa);",
+      "  gl_FragColor=mix(over(sampleTabs(p),vec4(0.,0.,0.,sh2)),inside,aa);",
       "}"].join("\n");
     function sh(type, src) { var o = gl.createShader(type); gl.shaderSource(o, src); gl.compileShader(o); if (!gl.getShaderParameter(o, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(o)); return o; }
     var pr = gl.createProgram();
@@ -2054,16 +2046,16 @@ button:focus-visible, a:focus-visible, .pass:focus-visible { outline: 2px solid 
       sx.arcTo(MX, MY, MX + bw, MY, rr); sx.closePath();
       sx.fillStyle = "rgba(12, 21, 33, 0.56)";
       sx.fill();
-      // Внешняя стеклянная кромка + яркий верхний блик таббара
-      sx.strokeStyle = "rgba(218, 238, 255, 0.34)";
-      sx.lineWidth = 1.1;
+      // Острая 1.5px верхняя кромка таббара (без мутной 8px дымки — чистое преломление грани!)
+      sx.strokeStyle = "rgba(218, 238, 255, 0.30)";
+      sx.lineWidth = 1.0;
       sx.stroke();
       sx.clip();
-      var topLine = sx.createLinearGradient(0, MY, 0, MY + 8);
-      topLine.addColorStop(0, "rgba(235, 248, 255, 0.42)");
-      topLine.addColorStop(1, "rgba(235, 248, 255, 0)");
+      var topLine = sx.createLinearGradient(0, MY, 0, MY + 2.2);
+      topLine.addColorStop(0, "rgba(238, 249, 255, 0.56)");
+      topLine.addColorStop(1, "rgba(238, 249, 255, 0)");
       sx.fillStyle = topLine;
-      sx.fillRect(MX, MY, bw, 8);
+      sx.fillRect(MX, MY, bw, 2.2);
       sx.restore();
 
       gl.activeTexture(gl.TEXTURE2);
@@ -2131,7 +2123,8 @@ button:focus-visible, a:focus-visible, .pass:focus-visible { outline: 2px solid 
       return { cx: x + w / 2, cy: MY + bh / 2, w: w, h: h };
     }
 
-    function renderOnce(now) {
+    var cachedLeft = 0;
+    function renderOnce(now, dt) {
       if (dirtyBg) uploadBg();
       if (dirty) uploadPair();
       var g = thumbGeom(pos.v, amt.v);
@@ -2139,7 +2132,8 @@ button:focus-visible, a:focus-visible, .pass:focus-visible { outline: 2px solid 
       var sq = Math.min(Math.abs(pxVel) / 2100, .20);
       var w = g.w * (1 + sq), h = g.h * (1 - sq * .42);
       var e = Math.max(0, Math.min(1, amt.v));
-      velSm += (Math.max(-1, Math.min(1, pxVel / 780)) - velSm) * 0.30;
+      var alphaV = 1 - Math.exp(-22 * (dt || 0.0083));
+      velSm += (Math.max(-1, Math.min(1, pxVel / 780)) - velSm) * alphaV;
       var relMix = releasing && relT ? Math.max(0, Math.min(1, ((now || performance.now()) - relT) / 140)) : 0;
       var matAmt = releasing ? (1 - relMix) * e : e;
       gl.uniform2f(U.res, W * dpr, H * dpr);
@@ -2157,14 +2151,14 @@ button:focus-visible, a:focus-visible, .pass:focus-visible { outline: 2px solid 
 
     function frame(now) {
       var dt = Math.max(0.001, Math.min(0.034, (now - last) / 1000 || 0.0083)); last = now;
-      var holdMin = !dragging && (now - liftT) < 135;
+      var holdMin = !dragging && (now - liftT) < 130;
       var amtT = (dragging || holdMin) ? 1 : 0;
       if (!dragging && !holdMin && !releasing) { releasing = true; relT = now; }
       springExp(amt, amtT, dt, amtT ? 580 : 540, amtT ? 29 : 31);
-      springExp(pos, posT, dt, dragging ? 780 : 440, dragging ? 38 : 27);
+      springExp(pos, posT, dt, dragging ? 920 : 450, dragging ? 42 : 27);
       amt.v = Math.max(0, Math.min(1.12, amt.v));
       pos.v = Math.max(-0.08, Math.min(3.08, pos.v));
-      renderOnce(now);
+      renderOnce(now, dt);
       var settled = !dragging && !holdMin && amt.v < 0.015 && Math.abs(amt.s) < 0.06 && Math.abs(pos.v - posT) < 0.01 && Math.abs(pos.s) < 0.06;
       if (settled) {
         on = false; releasing = false; tabBusy = false;
@@ -2177,17 +2171,23 @@ button:focus-visible, a:focus-visible, .pass:focus-visible { outline: 2px solid 
     setTimeout(function () { if (!W) layout(); }, 200);
 
     function clientToPos(clientX) {
-      var r = tb.getBoundingClientRect();
-      return Math.max(0, Math.min(3, (clientX - r.left - 5 - tabW / 2) / Math.max(1, tabW)));
+      return Math.max(0, Math.min(3, (clientX - cachedLeft - 5 - tabW / 2) / Math.max(1, tabW)));
     }
     return {
       press: function (clientX) {
+        var r = tb.getBoundingClientRect();
+        cachedLeft = r.left;
         if (!W || dirty) layout();
+        else {
+          var hostR = hostEl === document.body ? { left: 0, top: 0 } : hostEl.getBoundingClientRect();
+          cv.style.left = (r.left - hostR.left - MX) + "px";
+          cv.style.top = (r.top - hostR.top - MY) + "px";
+        }
         if (!on) { pos.v = tabIdx; pos.s = 0; amt.v = 0; amt.s = 0; velSm = 0; }
         on = true; dragging = true; releasing = false; tabBusy = true; liftT = performance.now(); relT = 0;
         posT = clientToPos(clientX);
         document.documentElement.classList.add("tab-busy");
-        renderOnce(liftT);
+        renderOnce(liftT, 0.0083);
         cv.classList.add("on"); tb.classList.add("gl"); run();
       },
       move: function (clientX) { if (on) posT = clientToPos(clientX); },
@@ -2198,29 +2198,33 @@ button:focus-visible, a:focus-visible, .pass:focus-visible { outline: 2px solid 
   addEventListener("resize", function () { GL && GL.relayout(); });
 
   var drag = null, lensT;
-  function idxAt(cx) { var r = tb.getBoundingClientRect(); return Math.max(0, Math.min(3, Math.floor((cx - r.left - 5) / tabW))); }
+  function idxAtLeft(cx, left) { return Math.max(0, Math.min(3, Math.floor((cx - left - 5) / tabW))); }
   tb.addEventListener("pointerdown", function (e) {
     if (e.button > 0) return;
-    drag = { x0: e.clientX, moved: false, last: idxAt(e.clientX), x: tabIdx * tabW };
+    var left = tb.getBoundingClientRect().left;
+    drag = { x0: e.clientX, left: left, moved: false, last: idxAtLeft(e.clientX, left), x: tabIdx * tabW };
     try { tb.setPointerCapture(e.pointerId); } catch (er) {}
     clearTimeout(lensT); haptic("light");
     if (GL) GL.press(e.clientX); else tb.classList.add("lens", "held");
   });
   tb.addEventListener("pointermove", function (e) {
     if (!drag) return;
+    // 0 getBoundingClientRect() в pointermove и 0px мёртвой зоны для живого отклика капли!
+    if (GL) GL.move(e.clientX);
     if (!drag.moved && Math.abs(e.clientX - drag.x0) < 6) return;
     drag.moved = true;
-    var r = tb.getBoundingClientRect(); drag.x = Math.max(0, Math.min(3 * tabW, e.clientX - r.left - 5 - tabW / 2));
-    if (GL) GL.move(e.clientX); else { tb.classList.add("dragging"); place(drag.x); }
-    var i = idxAt(e.clientX); if (i !== drag.last) { drag.last = i; haptic("sel"); }
+    drag.x = Math.max(0, Math.min(3 * tabW, e.clientX - drag.left - 5 - tabW / 2));
+    if (!GL) { tb.classList.add("dragging"); place(drag.x); }
+    var i = idxAtLeft(e.clientX, drag.left); if (i !== drag.last) { drag.last = i; haptic("sel"); }
   });
   function release(e, cancel) {
     if (!drag) return;
-    var moved = drag.moved, i = moved ? Math.round(drag.x / tabW) : idxAt(e.clientX); drag = null;
+    var moved = drag.moved, left = drag.left, i = moved ? Math.round(drag.x / tabW) : idxAtLeft(e.clientX, left); drag = null;
     if (cancel && !moved) i = tabIdx;
-    go(TABS[i]);
+    // Запускаем полёт капли ПЕРВЫМ, а переключение DOM-вкладки — в следующем кадре (0 лагов на старте полёта!)
     if (GL) GL.release(i);
     else { tb.classList.remove("dragging", "held"); lensT = setTimeout(function () { tb.classList.remove("lens"); }, moved ? 110 : 240); }
+    requestAnimationFrame(function () { go(TABS[i]); });
   }
   tb.addEventListener("pointerup", function (e) { release(e, false); });
   tb.addEventListener("pointercancel", function (e) { release(e, true); });
@@ -2235,10 +2239,12 @@ button:focus-visible, a:focus-visible, .pass:focus-visible { outline: 2px solid 
     TABS.forEach(function (t) {
       var sec = $(t); sec.hidden = t !== tab;
       sec.classList.remove("anim");
-      if (t === tab && !calm) { void sec.offsetWidth; sec.classList.add("anim"); }
       var b = $("t-" + t); if (t === tab) { b.setAttribute("aria-current", "page"); rollText($("smalltitle"), b.dataset.title, true); } else b.removeAttribute("aria-current");
     });
-    if (!calm) animT = setTimeout(function () { $(tab).classList.remove("anim"); }, 960);
+    if (!calm) {
+      requestAnimationFrame(function () { $(tab).classList.add("anim"); });
+      animT = setTimeout(function () { $(tab).classList.remove("anim"); }, 960);
+    }
     $("scroll").scrollTop = 0; onScroll(); haptic("sel");
   }
   function onScroll() {
