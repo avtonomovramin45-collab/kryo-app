@@ -201,8 +201,8 @@ body.sheet-open .stage {
 }
 .screen.anim .rv {
   opacity: 0;
-  animation: riseIn .58s var(--spring) forwards;
-  animation-delay: calc(var(--i, 0) * 48ms);
+  animation: riseIn .42s var(--spring) forwards;
+  animation-delay: calc(var(--i, 0) * 28ms);
 }
 
 /* ── шапка при прокрутке ── */
@@ -462,7 +462,7 @@ h1 {
 .front .qrbadge svg { width: 16px; height: 16px; color: #d6ebff; }
 .front .tier { position: relative; align-self: end; padding-bottom: 12px; }
 .tier .k { font-size: 11px; color: rgba(210, 230, 248, 0.64); letter-spacing: .08em; text-transform: uppercase; }
-.tier .v { font-size: 32px; font-weight: 700; letter-spacing: -.028em; line-height: 1.08; margin-top: 2px; }
+.tier .v { font-size: clamp(26px, 7.4vw, 30px); font-weight: 700; letter-spacing: -.028em; line-height: 1.08; margin-top: 2px; }
 .front .fields {
   position: relative;
   display: grid;
@@ -1624,9 +1624,9 @@ button:focus-visible, a:focus-visible, .pass:focus-visible { outline: 2px solid 
       ctx.restore();
 
       // 2) Живая оптическая крио-сфера с облаками небулы и точечной 3D-лентой
-      var cx = w * 0.79 + curX * 7;
-      var cy = h * 0.435 + curY * 5;
-      var R = Math.min(w, h) * 0.222;
+      var cx = w * 0.808 + curX * 6;
+      var cy = h * 0.405 + curY * 4;
+      var R = Math.min(w, h) * 0.205;
 
       // мягкий внешний ореол, вплавляющий сферу в стекло карточки
       var halo = ctx.createRadialGradient(cx, cy, R * 0.55, cx, cy, R * 1.9);
@@ -2005,7 +2005,16 @@ button:focus-visible, a:focus-visible, .pass:focus-visible { outline: 2px solid 
     var MX = 28, MY = 22, dpr = 1, W = 0, H = 0, bw = 0, bh = 0, items = [], imgs = {}, dirty = true, dirtyBg = true;
     var FONT = '600 10.5px -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, "Segoe UI", Roboto, sans-serif';
     var pos = { v: 0, s: 0 }, posT = 0, amt = { v: 0, s: 0 }, velSm = 0;
-    var dragging = false, releasing = false, on = false, raf = 0, last = 0, liftT = 0, relT = 0;
+    var dragging = false, releasing = false, on = false, lost = false, raf = 0, last = 0, liftT = 0, relT = 0;
+    function resetGlass() {
+      on = false; dragging = false; releasing = false; tabBusy = false;
+      if (raf) { cancelAnimationFrame(raf); raf = 0; }
+      document.documentElement.classList.remove("tab-busy");
+      cv.classList.remove("on"); tb.classList.remove("gl");
+    }
+    cv.addEventListener("webglcontextlost", function (ev) { ev.preventDefault(); lost = true; resetGlass(); });
+    addEventListener("blur", function () { if (on) { dragging = false; posT = tabIdx; run(); } });
+    document.addEventListener("visibilitychange", function () { if (document.hidden && on) resetGlass(); });
     var INK_STR = "rgba(212,228,244,0.62)", ACT_STR = "#a8e0ff";
     function icon(i, color) {
       var key = i + color; if (imgs[key]) return imgs[key];
@@ -2174,7 +2183,9 @@ button:focus-visible, a:focus-visible, .pass:focus-visible { outline: 2px solid 
       return Math.max(0, Math.min(3, (clientX - cachedLeft - 5 - tabW / 2) / Math.max(1, tabW)));
     }
     return {
+      ok: function () { return !lost && !calm; },
       press: function (clientX) {
+        if (lost || calm) return;
         var r = tb.getBoundingClientRect();
         cachedLeft = r.left;
         if (!W || dirty) layout();
@@ -2190,8 +2201,8 @@ button:focus-visible, a:focus-visible, .pass:focus-visible { outline: 2px solid 
         renderOnce(liftT, 0.0083);
         cv.classList.add("on"); tb.classList.add("gl"); run();
       },
-      move: function (clientX) { if (on) posT = clientToPos(clientX); },
-      release: function (i) { if (!on) return; dragging = false; posT = i; run(); },
+      move: function (clientX) { if (on && !lost) posT = clientToPos(clientX); },
+      release: function (i) { if (!on || lost) return; dragging = false; posT = i; run(); },
       relayout: function () { if (!on) { W = 0; dirty = dirtyBg = true; } }
     };
   })();
@@ -2205,16 +2216,16 @@ button:focus-visible, a:focus-visible, .pass:focus-visible { outline: 2px solid 
     drag = { x0: e.clientX, left: left, moved: false, last: idxAtLeft(e.clientX, left), x: tabIdx * tabW };
     try { tb.setPointerCapture(e.pointerId); } catch (er) {}
     clearTimeout(lensT); haptic("light");
-    if (GL) GL.press(e.clientX); else tb.classList.add("lens", "held");
+    if (GL && GL.ok()) GL.press(e.clientX); else if (!calm) tb.classList.add("lens", "held");
   });
   tb.addEventListener("pointermove", function (e) {
     if (!drag) return;
     // 0 getBoundingClientRect() в pointermove и 0px мёртвой зоны для живого отклика капли!
-    if (GL) GL.move(e.clientX);
+    if (GL && GL.ok()) GL.move(e.clientX);
     if (!drag.moved && Math.abs(e.clientX - drag.x0) < 6) return;
     drag.moved = true;
     drag.x = Math.max(0, Math.min(3 * tabW, e.clientX - drag.left - 5 - tabW / 2));
-    if (!GL) { tb.classList.add("dragging"); place(drag.x); }
+    if (!(GL && GL.ok())) { tb.classList.add("dragging"); place(drag.x); }
     var i = idxAtLeft(e.clientX, drag.left); if (i !== drag.last) { drag.last = i; haptic("sel"); }
   });
   function release(e, cancel) {
@@ -2222,7 +2233,7 @@ button:focus-visible, a:focus-visible, .pass:focus-visible { outline: 2px solid 
     var moved = drag.moved, left = drag.left, i = moved ? Math.round(drag.x / tabW) : idxAtLeft(e.clientX, left); drag = null;
     if (cancel && !moved) i = tabIdx;
     // Запускаем полёт капли ПЕРВЫМ, а переключение DOM-вкладки — в следующем кадре (0 лагов на старте полёта!)
-    if (GL) GL.release(i);
+    if (GL && GL.ok()) GL.release(i);
     else { tb.classList.remove("dragging", "held"); lensT = setTimeout(function () { tb.classList.remove("lens"); }, moved ? 110 : 240); }
     requestAnimationFrame(function () { go(TABS[i]); });
   }
@@ -2243,7 +2254,7 @@ button:focus-visible, a:focus-visible, .pass:focus-visible { outline: 2px solid 
     });
     if (!calm) {
       requestAnimationFrame(function () { $(tab).classList.add("anim"); });
-      animT = setTimeout(function () { $(tab).classList.remove("anim"); }, 960);
+      animT = setTimeout(function () { $(tab).classList.remove("anim"); }, 760);
     }
     $("scroll").scrollTop = 0; onScroll(); haptic("sel");
   }
