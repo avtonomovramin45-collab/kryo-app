@@ -451,8 +451,11 @@ h1 {
 @keyframes ambient { 0%, 100% { transform: scale(.97); } 50% { transform: scale(1.03); } }
 
 .face canvas.ice { position: absolute; inset: 0; width: 100%; height: 100%; opacity: .52; }
-.face canvas.orb { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 0; transition: opacity .18s ease; }
+.face canvas.orb { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 0; transition: opacity .22s ease; }
 .passbox.mag-on .face canvas.orb { opacity: 0; }
+.passbox.mag-docking .face canvas.orb,
+.passbox.mag-docking .orb-socket,
+.magcv.docking { transition: none !important; }
 .passbox.mag-on .pass-tilt { transform: rotateX(0deg) rotateY(0deg) scale(1) !important; transition: none !important; }
 .orb-socket {
   position: absolute;
@@ -2538,11 +2541,13 @@ button:focus-visible, a:focus-visible, .pass:focus-visible { outline: 2px solid 
     var hit = $("orb-hit");
     if (!hit) return { active: function () { return false; } };
     var hostEl = tb.parentNode || document.body;
+    var orbEl = $("orb"), socketEl = passBox.querySelector(".orb-socket");
     var cv = null, engine = null, src = document.createElement("canvas"), sx = src.getContext("2d");
     var dpr = 1, W = 0, H = 0, restX = 0, restY = 0, restR = 46;
     var x = { v: 0, s: 0 }, y = { v: 0, s: 0 }, rad = { v: 46, s: 0 }, amt = { v: 0, s: 0 };
     var tx = 0, ty = 0, tR = 58, tAmt = 0;
-    var active = false, dragging = false, raf = 0, last = 0, velX = 0, velY = 0, hostRect = null;
+    var active = false, dragging = false, docking = false, dock = 0, pulsed = false, wokeOrb = false;
+    var raf = 0, last = 0, velX = 0, velY = 0, hostRect = null;
 
     function springExp(o, target, dt, k, d) {
       o.s += (target - o.v) * k * dt;
@@ -2838,26 +2843,50 @@ button:focus-visible, a:focus-visible, .pass:focus-visible { outline: 2px solid 
     }
 
     function forceClose() {
-      active = false; dragging = false; tabBusy = false;
+      active = false; dragging = false; docking = false; dock = 0; pulsed = false; wokeOrb = false; tabBusy = false;
       if (raf) { cancelAnimationFrame(raf); raf = 0; }
-      passBox.classList.remove("mag-on");
+      passBox.classList.remove("mag-on", "mag-docking");
       document.documentElement.classList.remove("tab-busy");
-      if (cv) cv.classList.remove("on");
+      if (orbEl) orbEl.style.opacity = "";
+      if (socketEl) socketEl.style.opacity = "";
+      if (cv) { cv.classList.remove("on", "docking"); cv.style.opacity = ""; }
     }
 
     function frame(now) {
       var dt = Math.max(0.001, Math.min(0.034, (now - last) / 1000 || 0.016)); last = now;
-      springExp(x, tx, dt, dragging ? 860 : 380, dragging ? 38 : 25);
-      springExp(y, ty, dt, dragging ? 860 : 380, dragging ? 38 : 25);
-      springExp(rad, tR, dt, 480, 28);
-      springExp(amt, tAmt, dt, 540, 30);
+      // При возврате: бархатная шёлковая пружина (k=108, d=19.2 -> плавный, мягкий, бесшовный полёт без «штыка»!)
+      springExp(x, tx, dt, dragging ? 860 : 108, dragging ? 38 : 19.2);
+      springExp(y, ty, dt, dragging ? 860 : 108, dragging ? 38 : 19.2);
+      springExp(rad, tR, dt, dragging ? 460 : 105, dragging ? 28 : 18.8);
+      springExp(amt, tAmt, dt, dragging ? 520 : 160, dragging ? 30 : 20);
       amt.v = Math.max(0, Math.min(1, amt.v));
-      render(now, dt);
-      if (!dragging && Math.hypot(x.v - restX, y.v - restY) < 1.5 && Math.hypot(x.s, y.s) < 16 && amt.v < 0.04) {
-        forceClose();
-        CryoOrb.pulse();
-        return;
+
+      if (!dragging) {
+        var dist = Math.hypot(x.v - restX, y.v - restY);
+        var spd = Math.hypot(x.s, y.s);
+        // Будим 3D-аврору CryoOrb заранее на подлёте, чтобы она уже мягко крутилась внутри гнезда
+        if (!wokeOrb && dist < 72) {
+          wokeOrb = true; tabBusy = false;
+          document.documentElement.classList.remove("tab-busy");
+        }
+        // Начинаем плавное растворение кристалла в живую 3D-сферу, когда она мягко опустилась на гнездо
+        if (!docking && dist < 24 && spd < 185) {
+          docking = true;
+          passBox.classList.add("mag-docking");
+          if (cv) cv.classList.add("docking");
+          tAmt = 0.22;
+        }
+        if (docking) {
+          dock = Math.min(1, dock + dt / 0.42);
+          var ease = dock * dock * (3 - 2 * dock); // плавный S-кроссфейд (cubic smoothstep)
+          if (orbEl) orbEl.style.opacity = ease.toFixed(3);
+          if (socketEl) socketEl.style.opacity = (1 - ease).toFixed(3);
+          if (cv) cv.style.opacity = (1 - ease).toFixed(3);
+          if (!pulsed && dock >= 0.24) { pulsed = true; CryoOrb.pulse(); }
+          if (dock >= 1 && dist < 2.2) { forceClose(); return; }
+        }
       }
+      render(now, dt);
       raf = requestAnimationFrame(frame);
     }
 
@@ -2870,13 +2899,21 @@ button:focus-visible, a:focus-visible, .pass:focus-visible { outline: 2px solid 
 
     function start(clientX, clientY, isTouch) {
       if (calm || isFlipping || pass.classList.contains("flip")) return false;
+      var resuming = active && !dragging;
       passBox.style.setProperty("--press", "1");
+      passBox.classList.remove("mag-docking");
       passBox.classList.add("mag-on");
-      if (!ensureGL() || !captureViewport()) { passBox.classList.remove("mag-on"); return false; }
-      active = true; dragging = true; tabBusy = true;
+      if (orbEl) orbEl.style.opacity = "";
+      if (socketEl) socketEl.style.opacity = "";
+      if (!ensureGL()) { passBox.classList.remove("mag-on"); return false; }
+      if (!resuming && !captureViewport()) { passBox.classList.remove("mag-on"); return false; }
+      active = true; dragging = true; docking = false; dock = 0; pulsed = false; wokeOrb = false; tabBusy = true;
       document.documentElement.classList.add("tab-busy");
-      x.v = restX; x.s = 0; y.v = restY; y.s = 0;
-      rad.v = restR; rad.s = 0; amt.v = 0.28; amt.s = 0; velX = 0; velY = 0;
+      if (cv) { cv.classList.remove("docking"); cv.style.opacity = ""; }
+      if (!resuming) {
+        x.v = restX; x.s = 0; y.v = restY; y.s = 0;
+        rad.v = restR; rad.s = 0; amt.v = 0.28; amt.s = 0; velX = 0; velY = 0;
+      }
       tR = Math.min(68, Math.max(54, restR * 1.26));
       tAmt = 1.0;
       clampTarget(clientX, clientY, isTouch);
@@ -2890,8 +2927,9 @@ button:focus-visible, a:focus-visible, .pass:focus-visible { outline: 2px solid 
 
     function release() {
       if (!active) return;
-      dragging = false;
-      tx = restX; ty = restY; tR = restR; tAmt = 0;
+      dragging = false; docking = false; dock = 0; pulsed = false; wokeOrb = false;
+      // Во время полёта домой оставляем хрусталь полностью живым (tAmt = 1.0), растворяем только при мягкой стыковке!
+      tx = restX; ty = restY; tR = restR; tAmt = 1.0;
       haptic("light");
     }
 
