@@ -451,7 +451,59 @@ h1 {
 @keyframes ambient { 0%, 100% { transform: scale(.97); } 50% { transform: scale(1.03); } }
 
 .face canvas.ice { position: absolute; inset: 0; width: 100%; height: 100%; opacity: .52; }
-.face canvas.orb { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 0; }
+.face canvas.orb { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 0; transition: opacity .22s ease; }
+.passbox.mag-on .face canvas.orb { opacity: 0; }
+.passbox.mag-docking .face canvas.orb,
+.passbox.mag-docking .orb-socket,
+.magcv.docking { transition: none !important; }
+.passbox.mag-on .pass-tilt { transform: rotateX(0deg) rotateY(0deg) scale(1) !important; transition: none !important; }
+.orb-socket {
+  position: absolute;
+  left: 80.5%;
+  top: 40.5%;
+  width: 26.8%;
+  aspect-ratio: 1;
+  transform: translate(-50%, -50%) scale(.90);
+  border-radius: 50%;
+  pointer-events: none;
+  z-index: 0;
+  opacity: 0;
+  background: radial-gradient(circle, rgba(132, 202, 255, 0.16) 0%, rgba(18, 34, 56, 0.42) 64%, transparent 100%);
+  box-shadow:
+    inset 0 2px 10px rgba(2, 8, 18, 0.78),
+    inset 0 0 0 1px rgba(196, 230, 255, 0.28),
+    0 0 20px rgba(120, 190, 255, 0.18);
+  transition: opacity .22s ease, transform .32s var(--spring);
+}
+.passbox.mag-on .orb-socket { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+.orb-hit {
+  position: absolute;
+  left: 80.5%;
+  top: 40.5%;
+  width: 38%;
+  aspect-ratio: 1;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  z-index: 4;
+  touch-action: none;
+  cursor: grab;
+  -webkit-user-select: none;
+  user-select: none;
+}
+.orb-hit:active { cursor: grabbing; }
+.pass.flip .orb-hit { pointer-events: none; }
+.magcv {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 14;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity .14s ease;
+  transform: translateZ(0);
+}
+.magcv.on { opacity: 1; }
 .face .glare {
   position: absolute;
   inset: 0;
@@ -882,6 +934,14 @@ button.cell:active { background: var(--fill-hi); transition-duration: 0s; }
 /* ── демо-переключатель состояний ── */
 .demo { margin-top: 26px; position: relative; z-index: 1; }
 .demo .gfoot { margin: 0 4px 8px; }
+.demo-replay {
+  margin-top: 10px;
+  min-height: 44px;
+  padding: 10px 14px;
+  border-radius: 14px;
+  font-size: 13.5px;
+  font-weight: 600;
+}
 .seg {
   position: relative;
   display: grid;
@@ -1081,11 +1141,151 @@ body.sheet-open .sheet .cell:nth-child(3) { transition-delay: 190ms; }
 .island span { overflow: hidden; text-overflow: ellipsis; }
 .shard { position: fixed; z-index: 11; width: 7px; height: 7px; pointer-events: none; clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%); background: linear-gradient(135deg, #fff, #b9e2ff 55%, #6cb4ff); }
 
+/* ── Wabi Cryo Glass Portal (онбординг при первом входе: потяни хрустальный купол вверх) ── */
+.portal {
+  position: fixed;
+  inset: 0;
+  z-index: 15;
+  overflow: hidden;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  background: #060b12;
+  opacity: 1;
+  transition: opacity .36s cubic-bezier(.22, 1, .36, 1);
+}
+.portal[hidden] { display: none !important; }
+.portal.fading { opacity: 0; pointer-events: none; }
+.portal-bg {
+  position: absolute;
+  inset: -16px;
+  z-index: 0;
+  pointer-events: none;
+  background-color: #060b12;
+  background-image:
+    radial-gradient(90% 55% at 50% 18%, rgba(124, 192, 255, 0.14) 0%, rgba(8, 14, 22, 0.45) 56%, rgba(5, 10, 17, 0.94) 100%),
+    linear-gradient(180deg, rgba(6, 11, 18, 0.72) 0%, rgba(6, 11, 18, 0.56) 48%, rgba(5, 9, 15, 0.92) 100%),
+    url("./bg.webp");
+  background-size: cover;
+  background-position: center 42%;
+  background-repeat: no-repeat;
+  opacity: .92;
+}
+.portal-skip {
+  position: absolute;
+  top: calc(14px + env(safe-area-inset-top, 0px));
+  right: 16px;
+  z-index: 4;
+  appearance: none;
+  border: 0;
+  padding: 6px 11px;
+  border-radius: 999px;
+  background: rgba(186, 218, 250, 0.055);
+  box-shadow: inset 0 1px 0 rgba(230, 244, 255, 0.12), 0 0 0 .75px rgba(186, 218, 250, 0.10);
+  color: rgba(214, 232, 250, 0.54);
+  font: 500 12px var(--font);
+  letter-spacing: -.01em;
+  cursor: pointer;
+  transition: opacity .22s, background .2s, transform .2s var(--soft);
+}
+.portal-skip:active { transform: scale(.94); background: rgba(186, 218, 250, 0.16); }
+.portal-copy {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 24%;
+  z-index: 2;
+  padding: 0 28px;
+  text-align: center;
+  pointer-events: none;
+  will-change: transform, opacity;
+}
+.portal-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 12px 5px 6px;
+  border-radius: 999px;
+  background: rgba(14, 24, 38, 0.64);
+  box-shadow: inset 0 1px 0 rgba(226, 242, 255, 0.24), 0 0 0 .75px rgba(186, 218, 250, 0.16);
+  margin-bottom: 18px;
+}
+.portal-badge img { width: 22px; height: 22px; border-radius: 7px; display: block; }
+.portal-badge span {
+  font-size: 11.5px;
+  font-weight: 600;
+  letter-spacing: .09em;
+  text-transform: uppercase;
+  color: rgba(224, 240, 255, 0.86);
+}
+.portal-title {
+  margin: 0;
+  font-size: clamp(32px, 8.6vw, 38px);
+  line-height: 1.06;
+  font-weight: 700;
+  letter-spacing: -.036em;
+  background: linear-gradient(110deg, #dceeff 0%, #ffffff 34%, #b6dcff 56%, #ffffff 78%, #d2e8ff 100%);
+  background-size: 220% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: titleGlint 7s ease-in-out infinite;
+  filter: drop-shadow(0 8px 26px rgba(2, 8, 18, 0.68));
+}
+@keyframes titleGlint {
+  0%, 100% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+}
+.portal-sub {
+  margin: 13px auto 0;
+  max-width: 264px;
+  font-size: 14.5px;
+  line-height: 1.42;
+  color: rgba(210, 230, 248, 0.64);
+}
+.portal-hint {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: calc(114px + env(safe-area-inset-bottom, 0px));
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  pointer-events: none;
+  color: rgba(220, 240, 255, 0.78);
+  font-size: 12.5px;
+  font-weight: 500;
+  letter-spacing: .015em;
+  text-shadow: 0 2px 14px rgba(3, 8, 16, 0.90);
+  transition: opacity .24s ease;
+}
+.portal-hint svg {
+  width: 18px;
+  height: 18px;
+  color: rgba(168, 216, 255, 0.86);
+  animation: hintFloat 2.1s ease-in-out infinite;
+}
+@keyframes hintFloat {
+  0%, 100% { transform: translateY(3px); opacity: .55; }
+  50% { transform: translateY(-4px); opacity: 1; }
+}
+.portal-cv {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 3;
+  pointer-events: none;
+  transform: translateZ(0);
+}
+
 button:focus-visible, a:focus-visible, .pass:focus-visible { outline: 2px solid var(--kryo); outline-offset: 2px; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition-duration: .01ms !important; animation: none !important; }
   .screen.anim .rv { opacity: 1 !important; transform: none !important; }
-  .iris { display: none !important; }
+  .iris, .portal { display: none !important; }
 }
 .mode-real .demo, .mode-pending .demo { display: none; }
 .stale { display: none; }
@@ -1098,6 +1298,19 @@ button:focus-visible, a:focus-visible, .pass:focus-visible { outline: 2px solid 
 <canvas class="dust" id="dust" aria-hidden="true"></canvas>
 <div class="scroll-fade" aria-hidden="true"></div>
 <div class="iris" id="iris" aria-hidden="true"></div>
+<div class="portal" id="portal" hidden role="dialog" aria-modal="true" aria-label="Вход в Kryo Pass">
+  <div class="portal-bg" aria-hidden="true"></div>
+  <button class="portal-skip" id="portal-skip" type="button">Пропустить</button>
+  <div class="portal-copy" id="portal-copy">
+    <div class="portal-badge"><img id="portal-logo" alt=""><span>Kryo Pass</span></div>
+    <h2 class="portal-title">Тихий интернет<br>без границ</h2>
+    <p class="portal-sub">Семь протоколов. Один личный пропуск.</p>
+  </div>
+  <div class="portal-hint" id="portal-hint" aria-hidden="true">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 15l-6-6-6 6"/></svg>
+    <span>Потяни вверх, чтобы открыть</span>
+  </div>
+</div>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="lgf" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB" primitiveUnits="userSpaceOnUse">
   <feImage id="lgmap" x="0" y="0" width="1" height="1" preserveAspectRatio="none" result="map"/>
   <feDisplacementMap in="SourceGraphic" in2="map" scale="24" xChannelSelector="R" yChannelSelector="G"/></filter></svg>
@@ -1121,7 +1334,9 @@ button:focus-visible, a:focus-visible, .pass:focus-visible { outline: 2px solid 
       <div class="pass-scene"><div class="pass-tilt" id="pass-tilt"><div class="pass" id="pass" role="button" tabindex="0" aria-label="Пропуск Kryo, нажмите, чтобы перевернуть">
         <div class="face front"><span class="rim" aria-hidden="true"></span>
           <canvas class="ice" id="ice1" aria-hidden="true"></canvas>
+          <span class="orb-socket" aria-hidden="true"></span>
           <canvas class="orb" id="orb" aria-hidden="true"></canvas><span class="glare"></span>
+          <div class="orb-hit" id="orb-hit" aria-hidden="true"></div>
           <div class="top">
             <img id="pass-logo" alt="">
             <span class="brand">Личный пропуск</span>
@@ -1193,12 +1408,13 @@ button:focus-visible, a:focus-visible, .pass:focus-visible { outline: 2px solid 
     </div>
 
     <div class="demo rv" style="--i:7">
-      <div class="gfoot">Демо-режим: переключение состояний пропуска</div>
+      <div class="gfoot">Демо-режим · потяни сферу по карте или переключи тариф</div>
       <div class="seg" role="group" aria-label="Демо-состояние клиента"><span class="thumb" id="thumb"></span>
         <button id="st-trial" data-state="trial" aria-pressed="true">Пробный</button>
         <button id="st-free" data-state="free" aria-pressed="false">Бесплатный</button>
         <button id="st-paid" data-state="paid" aria-pressed="false">Подписка</button>
       </div>
+      <button class="btn tinted demo-replay" id="replay-portal" type="button">Повторить крио-портал входа</button>
     </div>
   </section>
 
@@ -1298,6 +1514,7 @@ button:focus-visible, a:focus-visible, .pass:focus-visible { outline: 2px solid 
 (function () {
   var $ = function (id) { return document.getElementById(id); };
   if ($("pass-logo") && $("brand-logo")) $("pass-logo").src = $("brand-logo").src;
+  if ($("portal-logo") && $("brand-logo")) $("portal-logo").src = $("brand-logo").src;
   var STATES = {
     trial: {
       kind: "Тариф", tier: "Пробный", untilK: "Действует до", until: "26 октября",
@@ -1855,7 +2072,8 @@ button:focus-visible, a:focus-visible, .pass:focus-visible { outline: 2px solid 
         else { boost = 1.05; rippleT = performance.now() * 0.001; }
         if (calm || instant) draw(performance.now());
       },
-      pulse: function () { boost = 1.25; rippleT = performance.now() * 0.001; }
+      pulse: function () { boost = 1.25; rippleT = performance.now() * 0.001; },
+      palette: function () { return PALETTES[tone] || PALETTES.trial; }
     };
   })();
 
@@ -2014,8 +2232,9 @@ button:focus-visible, a:focus-visible, .pass:focus-visible { outline: 2px solid 
     D.requestPermission().then(function (p) { if (p === "granted") addEventListener("deviceorientation", onOrient); }).catch(function () {});
   }
   if (window.DeviceOrientationEvent && typeof DeviceOrientationEvent.requestPermission !== "function") addEventListener("deviceorientation", onOrient);
-  var flipT;
+  var flipT, suppressFlip = false, suppressT = 0;
   function flip() {
+    if (suppressFlip) { suppressFlip = false; clearTimeout(suppressT); return; }
     askGyro(); CryoOrb.pulse();
     isFlipping = true;
     pass.classList.toggle("flip");
@@ -2026,6 +2245,1038 @@ button:focus-visible, a:focus-visible, .pass:focus-visible { outline: 2px solid 
   }
   pass.addEventListener("click", flip);
   pass.addEventListener("keydown", function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); flip(); } });
+
+  // ── 5. Физический шейдер Wabi Optical Crystal v2 (архитектурный студийный блик-полумесяц, толстый мениск, 7-точечная дисперсия, сфокусированная каустика под сферой) ──
+  var WABI_VS = "attribute vec2 a;varying vec2 v;void main(){v=vec2(a.x*.5+.5,.5-a.y*.5);gl_Position=vec4(a,0.,1.);}";
+  var WABI_FS = [
+    "precision highp float;",
+    "varying vec2 v;",
+    "uniform sampler2D tex;",
+    "uniform vec2 res,ctr,vel;",
+    "uniform float R,dpr,refractAmt,prismAmt,tintMix,aura,t,expand,ready;",
+    "uniform vec3 cMid,cHi,cRim;",
+    "vec2 sampleUV(vec2 pt){return clamp(pt/res,vec2(.001),vec2(.999));}",
+    "void main(){",
+    "  vec2 px=v*res;",
+    "  vec2 d=px-ctr;",
+    "  // Деликатная упругая инерция тяжёлого сапфирового кристалла",
+    "  float vMag=min(length(vel),1.0);",
+    "  vec2 vDir=vMag>0.001?vel/vMag:vec2(0.,-1.);",
+    "  vec2 vPerp=vec2(-vDir.y,vDir.x);",
+    "  float sLong=1.0+vMag*0.048*(1.0-expand);",
+    "  float sShort=1.0-vMag*0.028*(1.0-expand);",
+    "  vec2 dDef=vDir*(dot(d,vDir)/sLong)+vPerp*(dot(d,vPerp)/sShort);",
+    "  vec2 p=dDef/max(1.0,R);",
+    "  float r2=dot(p,p);",
+    "  float r=sqrt(r2);",
+    "  float aa=clamp((1.0-r)*R/max(1.0,dpr)+0.5,0.0,1.0);",
+    "  // Вне сферы: мягкая парящая тень + сфокусированное световое пятно каустики под стеклом + ореол",
+    "  if(aa<=0.001){",
+    "    vec2 dSh=d-vec2(vel.x*3.5*dpr,10.0*dpr);",
+    "    float rSh=length(dSh)/max(1.0,R);",
+    "    float sh=0.50*(1.0-expand)*exp(-max(0.0,rSh-0.88)*4.8);",
+    "    // Сфокусированный зайчик каустики, проходящий сквозь шар на поверхность снизу-справа",
+    "    vec2 dCa=d-vec2(R*0.26,R*0.38);",
+    "    float caOut=0.22*aura*(1.0-expand)*exp(-dot(dCa,dCa)/(R*R*0.36))*smoothstep(0.95,1.18,r);",
+    "    float glow=aura*(1.0-expand)*(0.28+ready*0.20)*exp(-max(0.0,r-0.96)*3.8);",
+    "    vec3 gRgb=mix(cMid,cHi,0.45+ready*0.35)*(glow+caOut);",
+    "    float aOut=clamp(sh+glow+caOut,0.0,1.0);",
+    "    gl_FragColor=vec4(min(gRgb,vec3(aOut)),aOut);",
+    "    return;",
+    "  }",
+    "  vec2 pc=r>0.999?p/r*0.999:p;",
+    "  float nz=sqrt(max(0.0001,1.0-dot(pc,pc)));",
+    "  vec3 N=vec3(pc.x,pc.y,nz);",
+    "  vec3 I=vec3(0.0,0.0,-1.0);",
+    "  // Толстая сферическая оптика: чистая лупа в центре (~1.44x) + драматичное втягивание по крутому мениску (r > 0.62)",
+    "  float meniscus=pow(r,3.6);",
+    "  float edgeDisp=smoothstep(0.46,0.985,r)*prismAmt;",
+    "  float iorG=1.51;",
+    "  float iorR=1.51-0.036*edgeDisp;",
+    "  float iorB=1.51+0.042*edgeDisp;",
+    "  vec3 Tr=refract(I,N,1.0/iorR);",
+    "  vec3 Tg=refract(I,N,1.0/iorG);",
+    "  vec3 Tb=refract(I,N,1.0/iorB);",
+    "  // Внутренний захват кромки (thick meniscus curvature — главный визуальный код Wabi & VisionOS)",
+    "  float thick=R*(0.78+0.58*meniscus)*refractAmt;",
+    "  vec2 offR=Tr.xy*thick;",
+    "  vec2 offG=Tg.xy*thick;",
+    "  vec2 offB=Tb.xy*thick;",
+    "  // 7-точечная непрерывная спектральная выборка: ювелирный алмазный огонь на гранях, 0 грязных полос!",
+    "  vec3 s0=texture2D(tex,sampleUV(px+offR)).rgb;",
+    "  vec3 s1=texture2D(tex,sampleUV(px+mix(offR,offG,0.34))).rgb;",
+    "  vec3 s2=texture2D(tex,sampleUV(px+mix(offR,offG,0.68))).rgb;",
+    "  vec3 s3=texture2D(tex,sampleUV(px+offG)).rgb;",
+    "  vec3 s4=texture2D(tex,sampleUV(px+mix(offG,offB,0.34))).rgb;",
+    "  vec3 s5=texture2D(tex,sampleUV(px+mix(offG,offB,0.68))).rgb;",
+    "  vec3 s6=texture2D(tex,sampleUV(px+offB)).rgb;",
+    "  vec3 col=vec3(",
+    "    s0.r*0.34+s1.r*0.36+s2.r*0.22+s3.r*0.08,",
+    "    s1.g*0.10+s2.g*0.22+s3.g*0.36+s4.g*0.22+s5.g*0.10,",
+    "    s3.b*0.08+s4.b*0.22+s5.b*0.36+s6.b*0.34",
+    "  );",
+    "  // Оптическая чистота и контраст внутри сапфирового стекла",
+    "  col=mix(col,col*1.08+vec3(0.012,0.020,0.032),refractAmt*0.70);",
+    "  float glassVis=clamp(1.0-expand*1.18,0.0,1.0);",
+    "  float fres=pow(1.0-nz,2.55);",
+    "  float ang=atan(pc.y,pc.x);",
+    "  // 1) Внутреннее живое дыхание арктической авроры у кромки (делает купол «живым» даже в покое!)",
+    "  float waveA=0.5+0.5*sin(ang*2.0-t*1.15+pc.x*2.4);",
+    "  float waveB=0.5+0.5*cos(ang*3.0+t*0.85-pc.y*2.2);",
+    "  vec3 auroraRim=mix(cMid,cHi,waveA*0.65+0.20);",
+    "  // 2) Изящный призматический обод (голубой сапфир + жемчуг + тёплый бриллиантовый отблеск)",
+    "  vec3 prismFire=vec3(",
+    "    0.76+0.24*cos(ang*2.0-0.6+t*0.5),",
+    "    0.88+0.12*cos(ang*2.0+1.5+t*0.5),",
+    "    0.98+0.02*cos(ang*2.0+3.4+t*0.5)",
+    "  );",
+    "  vec3 rimColor=mix(auroraRim,prismFire,0.52*prismAmt);",
+    "  // 3) Архитектурный студийный блик-полумесяц сверху-слева (никаких «пластиковых круглых точек»!)",
+    "  float arcAng=ang+2.28-vel.x*0.32;",
+    "  float arcWrap=exp(-pow(sin(arcAng*0.5)*2.15,2.0));",
+    "  float topArc=exp(-pow((r-0.80)/0.075,2.0))*arcWrap*0.74;",
+    "  float topSoft=exp(-pow((r-0.68)/0.22,2.0))*pow(arcWrap,0.7)*0.16;",
+    "  // 4) Внутренняя фокусирующая дуга каустики внизу-справа (свет прошёл сквозь шар и отразился от задней стенки)",
+    "  float botAng=ang-0.82+vel.x*0.22;",
+    "  float botWrap=exp(-pow(sin(botAng*0.5)*2.0,2.0));",
+    "  float innerCaustic=exp(-pow((r-0.83)/0.095,2.0))*botWrap*(0.52+ready*0.24);",
+    "  // 5) Двойная хрустальная фаска: внутренняя линия преломления (~5px от края) + внешняя алмазная кромка 1px",
+    "  float innerBevel=exp(-pow(((1.0-r)*R-5.2*dpr)/(2.2*dpr),2.0))*(0.26+waveB*0.14);",
+    "  float outerHair=smoothstep(1.55*dpr,0.0,abs((1.0-r)*R-0.55*dpr));",
+    "  float hairLit=0.44+0.56*max(arcWrap,botWrap*0.85);",
+    "  // Собираем благородный хрусталь",
+    "  col=mix(col,mix(cMid,cHi,0.50),fres*(0.16+tintMix*0.28+ready*0.12)*glassVis);",
+    "  col+=rimColor*fres*(0.46+ready*0.28)*glassVis;",
+    "  col+=mix(cHi,vec3(0.96,0.99,1.0),0.55)*(innerCaustic+innerBevel)*glassVis;",
+    "  col+=vec3(0.97,0.99,1.0)*(topArc+topSoft)*glassVis;",
+    "  col=mix(col,mix(rimColor,vec3(1.0),0.68),outerHair*hairLit*(0.88+ready*0.12)*glassVis);",
+    "  // Тонкий внутренний контраст по самому внешнему краю для осязаемой толщины линзы",
+    "  col*=1.0-smoothstep(0.92,0.998,r)*0.10*glassVis;",
+    "  vec4 inside=vec4(min(col,vec3(1.0)),1.0);",
+    "  if(aa>=0.999){gl_FragColor=inside;return;}",
+    "  vec2 dSh2=d-vec2(vel.x*3.5*dpr,10.0*dpr);",
+    "  float sh2=0.50*(1.0-expand)*exp(-max(0.0,length(dSh2)/max(1.0,R)-0.88)*4.8)*(1.0-aa);",
+    "  gl_FragColor=mix(vec4(0.0,0.0,0.0,sh2),inside,aa);",
+    "}"].join("\n");
+
+  function wabiCreateGL(cv) {
+    var gl = null;
+    try { gl = cv.getContext("webgl", { premultipliedAlpha: true, antialias: false, alpha: true, depth: false, stencil: false, powerPreference: "high-performance" }); } catch (e) {}
+    if (!gl) return null;
+    function sh(type, src) { var o = gl.createShader(type); gl.shaderSource(o, src); gl.compileShader(o); if (!gl.getShaderParameter(o, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(o)); return o; }
+    var pr = gl.createProgram();
+    try {
+      gl.attachShader(pr, sh(gl.VERTEX_SHADER, WABI_VS));
+      gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, WABI_FS));
+      gl.linkProgram(pr);
+      if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) throw new Error("link");
+    } catch (er) { return null; }
+    gl.useProgram(pr);
+    var bf = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, bf);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+    var al = gl.getAttribLocation(pr, "a");
+    gl.enableVertexAttribArray(al);
+    gl.vertexAttribPointer(al, 2, gl.FLOAT, false, 0, 0);
+    var tex = gl.createTexture();
+    gl.activeTexture(gl.TEXTURE0);
+    gl.bindTexture(gl.TEXTURE_2D, tex);
+    [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]].forEach(function (q) { gl.texParameteri(gl.TEXTURE_2D, q[0], q[1]); });
+    var U = {};
+    ["tex", "res", "ctr", "vel", "R", "dpr", "refractAmt", "prismAmt", "tintMix", "aura", "t", "expand", "ready", "cMid", "cHi", "cRim"].forEach(function (n) { U[n] = gl.getUniformLocation(pr, n); });
+    gl.uniform1i(U.tex, 0);
+    return { gl: gl, tex: tex, U: U };
+  }
+
+  function rrectPath(ctx, x, y, w, h, r) {
+    r = Math.min(r, w / 2, h / 2);
+    ctx.beginPath();
+    ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r);
+    ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r);
+    ctx.arcTo(x, y, x + w, y, r); ctx.closePath();
+  }
+
+  // Единая загрузка bg.webp для оптических преломлений (портал + лупа)
+  var sharedBgImg = new Image(), sharedBgReady = false;
+  sharedBgImg.onload = function () { sharedBgReady = true; };
+  try {
+    var _bgCss = getComputedStyle(bgEl).backgroundImage || "";
+    var _bm = _bgCss.match(/url\(["']?([^"')]+)["']?\)/);
+    if (_bm && _bm[1]) sharedBgImg.src = _bm[1];
+  } catch (er) {}
+
+  // Рисует пиксельно-точную лицевую сторону карты Kryo Pass на 2D-холст (1 раз перед жестом — 0 texImage2D во время перетаскивания!)
+  function paintPassFace(ctx, ox, oy, cw, ch, opts) {
+    var drawOrb = opts && opts.drawOrb;
+    var domFace = opts && opts.domFace;
+    var faceR = domFace ? domFace.getBoundingClientRect() : null;
+    var pal = CryoOrb.palette();
+    var FONT_FAM = '-apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", system-ui, "Segoe UI", Roboto, sans-serif';
+    var st = STATES[state] || STATES.trial;
+
+    ctx.save();
+    rrectPath(ctx, ox, oy, cw, ch, 24);
+    ctx.clip();
+
+    // Базовый кристаллический фон карты (точно как .face в CSS)
+    var gBase = ctx.createLinearGradient(ox, oy, ox + cw * 0.68, oy + ch);
+    gBase.addColorStop(0, "rgba(22, 37, 56, 0.94)");
+    gBase.addColorStop(0.52, "rgba(12, 21, 33, 0.96)");
+    gBase.addColorStop(1, "rgba(8, 14, 23, 0.98)");
+    ctx.fillStyle = gBase; ctx.fillRect(ox, oy, cw, ch);
+
+    var gTL = ctx.createRadialGradient(ox + cw * 0.12, oy, 0, ox + cw * 0.12, oy, cw * 0.78);
+    gTL.addColorStop(0, "rgba(140, 200, 255, 0.30)"); gTL.addColorStop(0.56, "rgba(140, 200, 255, 0)");
+    ctx.fillStyle = gTL; ctx.fillRect(ox, oy, cw, ch);
+
+    var gBR = ctx.createRadialGradient(ox + cw * 0.92, oy + ch, 0, ox + cw * 0.92, oy + ch, cw * 0.62);
+    gBR.addColorStop(0, "rgba(72, 134, 212, 0.24)"); gBR.addColorStop(0.60, "rgba(72, 134, 212, 0)");
+    ctx.fillStyle = gBR; ctx.fillRect(ox, oy, cw, ch);
+
+    // Копируем ледяные грани с #ice1
+    var ice1 = $("ice1");
+    if (ice1 && ice1.width) { ctx.save(); ctx.globalAlpha = 0.52; ctx.drawImage(ice1, ox, oy, cw, ch); ctx.restore(); }
+
+    // Посадочное гнездо сферы (если лупа снята) ИЛИ сияющая сфера (для портала входа)
+    var ocx = ox + cw * 0.805, ocy = oy + ch * 0.405, oR = Math.min(cw, ch) * 0.212;
+    if (drawOrb) {
+      var ogH = ctx.createRadialGradient(ocx, ocy, oR * 0.4, ocx, ocy, oR * 1.48);
+      ogH.addColorStop(0, "rgba(" + Math.round(pal.mid[0] * 255) + "," + Math.round(pal.mid[1] * 255) + "," + Math.round(pal.mid[2] * 255) + ",0.45)");
+      ogH.addColorStop(1, "rgba(0,0,0,0)");
+      ctx.fillStyle = ogH; ctx.beginPath(); ctx.arc(ocx, ocy, oR * 1.48, 0, 6.283); ctx.fill();
+      var og = ctx.createRadialGradient(ocx - oR * 0.28, ocy - oR * 0.32, oR * 0.1, ocx, ocy, oR);
+      og.addColorStop(0, "rgb(" + Math.round(pal.hi[0] * 255) + "," + Math.round(pal.hi[1] * 255) + "," + Math.round(pal.hi[2] * 255) + ")");
+      og.addColorStop(0.45, "rgb(" + Math.round(pal.mid[0] * 255) + "," + Math.round(pal.mid[1] * 255) + "," + Math.round(pal.mid[2] * 255) + ")");
+      og.addColorStop(1, "rgb(" + Math.round(pal.deep[0] * 255) + "," + Math.round(pal.deep[1] * 255) + "," + Math.round(pal.deep[2] * 255) + ")");
+      ctx.fillStyle = og; ctx.beginPath(); ctx.arc(ocx, ocy, oR, 0, 6.283); ctx.fill();
+      ctx.strokeStyle = "rgba(232,246,255,0.72)"; ctx.lineWidth = 1.1; ctx.stroke();
+    } else {
+      var sk = ctx.createRadialGradient(ocx, ocy, 0, ocx, ocy, oR * 0.96);
+      sk.addColorStop(0, "rgba(110,178,255,0.08)"); sk.addColorStop(0.75, "rgba(10,18,30,0.34)"); sk.addColorStop(1, "rgba(10,18,30,0)");
+      ctx.fillStyle = sk; ctx.beginPath(); ctx.arc(ocx, ocy, oR * 0.96, 0, 6.283); ctx.fill();
+      ctx.strokeStyle = "rgba(186,222,255,0.16)"; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(ocx, ocy, oR * 0.92, 0, 6.283); ctx.stroke();
+    }
+
+    // Координатный помощник: берём реальные DOM-координаты, если domFace передан
+    function boxOf(el, fallback) {
+      if (faceR && el) {
+        var r = el.getBoundingClientRect();
+        if (r.width > 0 && r.height > 0) return { x: ox + (r.left - faceR.left), y: oy + (r.top - faceR.top), w: r.width, h: r.height };
+      }
+      return fallback;
+    }
+
+    // Логотип Kryo
+    var logoEl = $("pass-logo") || $("brand-logo");
+    var lb = boxOf(domFace ? $("pass-logo") : null, { x: ox + 20, y: oy + 18, w: 28, h: 28 });
+    if (logoEl && logoEl.complete && logoEl.naturalWidth) {
+      ctx.save(); rrectPath(ctx, lb.x, lb.y, lb.w, lb.h, 8); ctx.clip();
+      ctx.drawImage(logoEl, lb.x, lb.y, lb.w, lb.h); ctx.restore();
+    }
+
+    // "Личный пропуск"
+    var brEl = domFace ? domFace.querySelector(".brand") : null;
+    var bb = boxOf(brEl, { x: ox + 58, y: oy + 22, w: 140, h: 20 });
+    ctx.fillStyle = "rgba(235, 245, 255, 0.92)";
+    ctx.font = "600 14.5px " + FONT_FAM;
+    ctx.textAlign = "left"; ctx.textBaseline = "middle";
+    ctx.fillText("Личный пропуск", bb.x, bb.y + bb.h * 0.52);
+
+    // Иконка переворота справа сверху
+    var qb = boxOf(domFace ? domFace.querySelector(".qrbadge") : null, { x: ox + cw - 50, y: oy + 18, w: 30, h: 30 });
+    ctx.save();
+    rrectPath(ctx, qb.x, qb.y, qb.w, qb.h, 10);
+    ctx.fillStyle = "rgba(210, 232, 255, 0.11)"; ctx.fill();
+    ctx.strokeStyle = "rgba(210, 232, 255, 0.20)"; ctx.lineWidth = 0.8; ctx.stroke();
+    ctx.strokeStyle = "#d6ebff"; ctx.lineWidth = 1.6; ctx.lineCap = "round";
+    ctx.beginPath(); ctx.arc(qb.x + qb.w / 2, qb.y + qb.h / 2, 5.4, 0.4, 2.8); ctx.stroke();
+    ctx.beginPath(); ctx.arc(qb.x + qb.w / 2, qb.y + qb.h / 2, 5.4, 3.55, 5.95); ctx.stroke();
+    ctx.restore();
+
+    // Подпись "ТАРИФ" и заголовок тарифа ("Пробный" / "Бесплатный" / "3 месяца")
+    var pkEl = $("p-kind"), ptEl = $("p-tier");
+    var tierTxt = (ptEl && ptEl.dataset.rollVal) ? ptEl.dataset.rollVal : (st.tier || "Пробный");
+    var kindTxt = ((pkEl && pkEl.textContent) || st.kind || "Тариф").toUpperCase();
+    var pkb = boxOf(domFace ? pkEl : null, { x: ox + 20, y: oy + ch * 0.44, w: 80, h: 14 });
+    var ptb = boxOf(domFace ? ptEl : null, { x: ox + 20, y: oy + ch * 0.51, w: 200, h: 34 });
+    var tierFs = domFace && ptEl ? (parseFloat(getComputedStyle(ptEl).fontSize) || 28) : Math.min(30, Math.max(24, cw * 0.082));
+    ctx.fillStyle = "rgba(210, 230, 248, 0.66)";
+    ctx.font = "600 11px " + FONT_FAM;
+    ctx.textAlign = "left"; ctx.textBaseline = "middle";
+    ctx.fillText(kindTxt, pkb.x, pkb.y + pkb.h * 0.48);
+    ctx.fillStyle = "#f4f9ff";
+    ctx.font = "700 " + tierFs.toFixed(1) + "px " + FONT_FAM;
+    ctx.fillText(tierTxt, ptb.x, ptb.y + ptb.h * 0.47);
+
+    // Нижняя строка: разделитель + "Действует до" / дата + "Профили" / "Все 7"
+    var fEl = domFace ? domFace.querySelector(".fields") : null;
+    var fb = boxOf(fEl, { x: ox + 20, y: oy + ch - 58, w: cw - 40, h: 40 });
+    ctx.strokeStyle = "rgba(206, 230, 255, 0.16)"; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(fb.x, fb.y + 0.5); ctx.lineTo(fb.x + fb.w, fb.y + 0.5); ctx.stroke();
+
+    var ukEl = $("p-untilk"), uEl = $("p-until");
+    var ukTxt = (ukEl && ukEl.textContent) || st.untilK || "Действует до";
+    var uTxt = (uEl && uEl.dataset.rollVal) ? uEl.dataset.rollVal : (st.until || "26 октября");
+    var ukb = boxOf(domFace ? ukEl : null, { x: fb.x, y: fb.y + 12, w: 120, h: 14 });
+    var ub = boxOf(domFace ? uEl : null, { x: fb.x, y: fb.y + 28, w: 120, h: 18 });
+    ctx.fillStyle = "rgba(206, 228, 248, 0.62)"; ctx.font = "500 11.5px " + FONT_FAM;
+    ctx.textAlign = "left"; ctx.fillText(ukTxt, ukb.x, ukb.y + ukb.h * 0.5);
+    ctx.fillStyle = "#eef6ff"; ctx.font = "600 15.5px " + FONT_FAM;
+    ctx.fillText(uTxt, ub.x, ub.y + ub.h * 0.52);
+
+    ctx.textAlign = "right";
+    ctx.fillStyle = "rgba(206, 228, 248, 0.62)"; ctx.font = "500 11.5px " + FONT_FAM;
+    ctx.fillText("Профили", fb.x + fb.w, ukb.y + ukb.h * 0.5);
+    ctx.fillStyle = "#eef6ff"; ctx.font = "600 15.5px " + FONT_FAM;
+    ctx.fillText("Все 7", fb.x + fb.w, ub.y + ub.h * 0.52);
+
+    // Хрустальный кант карты
+    rrectPath(ctx, ox + 0.5, oy + 0.5, cw - 1, ch - 1, 23.5);
+    ctx.strokeStyle = "rgba(218, 238, 255, 0.28)"; ctx.lineWidth = 1; ctx.stroke();
+    ctx.restore();
+  }
+
+  // ── 6. Полноэкранная интерактивная сфера-лупа (снимается с карты и свободно ходит по всему экрану!) ──
+  var CardMagnifier = (function () {
+    var hit = $("orb-hit");
+    if (!hit) return { active: function () { return false; } };
+    var hostEl = tb.parentNode || document.body;
+    var orbEl = $("orb"), socketEl = passBox.querySelector(".orb-socket");
+    var cv = null, engine = null, src = document.createElement("canvas"), sx = src.getContext("2d");
+    var dpr = 1, W = 0, H = 0, restX = 0, restY = 0, restR = 46;
+    var x = { v: 0, s: 0 }, y = { v: 0, s: 0 }, rad = { v: 46, s: 0 }, amt = { v: 0, s: 0 };
+    var tx = 0, ty = 0, tR = 58, tAmt = 0;
+    var active = false, dragging = false, docking = false, dock = 0, pulsed = false, wokeOrb = false;
+    var raf = 0, last = 0, velX = 0, velY = 0, hostRect = null;
+
+    function springExp(o, target, dt, k, d) {
+      o.s += (target - o.v) * k * dt;
+      o.s *= Math.exp(-d * dt);
+      o.v += o.s * dt;
+    }
+
+    function ensureGL() {
+      if (engine) return true;
+      cv = document.createElement("canvas");
+      cv.className = "magcv";
+      cv.setAttribute("aria-hidden", "true");
+      hostEl.appendChild(cv);
+      engine = wabiCreateGL(cv);
+      if (!engine) { cv.remove(); cv = null; return false; }
+      cv.addEventListener("webglcontextlost", function (ev) { ev.preventDefault(); forceClose(); });
+      return true;
+    }
+
+    function drawWrapped(ctx, text, x0, y0, maxW, lh) {
+      var words = String(text || "").split(/\s+/), line = "", yy = y0;
+      for (var i = 0; i < words.length; i++) {
+        var test = line ? line + " " + words[i] : words[i];
+        if (ctx.measureText(test).width > maxW && line) {
+          ctx.fillText(line, x0, yy);
+          line = words[i]; yy += lh;
+        } else line = test;
+      }
+      if (line) ctx.fillText(line, x0, yy);
+    }
+
+    function captureViewport() {
+      hostRect = hostEl === document.body
+        ? { left: 0, top: 0, width: innerWidth, height: innerHeight }
+        : hostEl.getBoundingClientRect();
+      var cardRect = pass.getBoundingClientRect();
+      W = hostRect.width || innerWidth; H = hostRect.height || innerHeight;
+      if (!W || !H || !cardRect.width) return false;
+      dpr = Math.min(2, devicePixelRatio || 1);
+      cv.width = src.width = Math.round(W * dpr);
+      cv.height = src.height = Math.round(H * dpr);
+      engine.gl.viewport(0, 0, cv.width, cv.height);
+
+      function rel(el) {
+        if (!el) return null;
+        var r = el.getBoundingClientRect();
+        if (!r.width || !r.height) return null;
+        return { x: r.left - hostRect.left, y: r.top - hostRect.top, w: r.width, h: r.height };
+      }
+
+      var FONT_FAM = '-apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", system-ui, "Segoe UI", Roboto, sans-serif';
+      var st = STATES[state] || STATES.trial;
+      sx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      sx.clearRect(0, 0, W, H);
+
+      // 1) Реальный фон bg.webp + арктическая вуаль
+      var bgG = sx.createLinearGradient(0, 0, 0, H);
+      bgG.addColorStop(0, "#080e15"); bgG.addColorStop(1, "#060b12");
+      sx.fillStyle = bgG; sx.fillRect(0, 0, W, H);
+      if (sharedBgReady && sharedBgImg.naturalWidth) {
+        var sc = Math.max((W + 36) / sharedBgImg.naturalWidth, (H + 36) / sharedBgImg.naturalHeight);
+        var dw = sharedBgImg.naturalWidth * sc, dh = sharedBgImg.naturalHeight * sc;
+        sx.save(); sx.globalAlpha = 0.78;
+        sx.drawImage(sharedBgImg, (W - dw) / 2, (H - dh) / 2, dw, dh);
+        sx.restore();
+        var ov = sx.createLinearGradient(0, 0, 0, H);
+        ov.addColorStop(0, "rgba(8,13,21,0.56)"); ov.addColorStop(0.36, "rgba(8,13,21,0.16)");
+        ov.addColorStop(0.76, "rgba(8,13,21,0.54)"); ov.addColorStop(1, "rgba(6,11,18,0.90)");
+        sx.fillStyle = ov; sx.fillRect(0, 0, W, H);
+      }
+
+      // 2) Верхняя бренд-строка Kryo PASS + капсула статуса
+      var logoR = rel($("brand-logo"));
+      if (logoR) {
+        var logoEl = $("brand-logo");
+        if (logoEl && logoEl.complete && logoEl.naturalWidth) {
+          sx.save(); rrectPath(sx, logoR.x, logoR.y, logoR.w, logoR.h, 9); sx.clip();
+          sx.drawImage(logoEl, logoR.x, logoR.y, logoR.w, logoR.h); sx.restore();
+        }
+        sx.textAlign = "left"; sx.textBaseline = "middle";
+        sx.fillStyle = "#f4f8fd"; sx.font = "700 20px " + FONT_FAM;
+        sx.fillText("Kryo", logoR.x + logoR.w + 10, logoR.y + logoR.h * 0.52);
+        sx.fillStyle = "rgba(212,228,244,0.64)"; sx.font = "600 11px " + FONT_FAM;
+        sx.fillText("PASS", logoR.x + logoR.w + 62, logoR.y + logoR.h * 0.56);
+      }
+      var chipR = rel($("hdr-pill"));
+      if (chipR) {
+        rrectPath(sx, chipR.x, chipR.y, chipR.w, chipR.h, chipR.h / 2);
+        sx.fillStyle = "rgba(14, 23, 35, 0.78)"; sx.fill();
+        sx.strokeStyle = "rgba(186, 216, 245, 0.18)"; sx.lineWidth = 0.8; sx.stroke();
+        var waveCol = st.hdrTone === "ok" ? "#6ee7c8" : st.hdrTone === "warn" ? "#f5be72" : "#8cc8ff";
+        sx.fillStyle = waveCol;
+        for (var wi = 0; wi < 4; wi++) {
+          var wh = [6, 10, 8, 5][wi];
+          sx.fillRect(chipR.x + 11 + wi * 4, chipR.y + (chipR.h - wh) / 2, 2, wh);
+        }
+        sx.fillStyle = "#dceeff"; sx.font = "600 12.5px " + FONT_FAM;
+        sx.textAlign = "left"; sx.textBaseline = "middle";
+        sx.fillText((($("hdr-pill-t") && $("hdr-pill-t").dataset.rollVal) || st.hdr || ""), chipR.x + 32, chipR.y + chipR.h * 0.52);
+      }
+
+      // 3) Главная карта Kryo Pass (в точных координатах DOM, с пустым гнездом вместо сферы)
+      var cx0 = cardRect.left - hostRect.left, cy0 = cardRect.top - hostRect.top;
+      paintPassFace(sx, cx0, cy0, cardRect.width, cardRect.height, { drawOrb: false, domFace: pass.querySelector(".face.front") });
+
+      // 4) Bento-плитка «Трафик»
+      var trR = rel($("tile-traffic"));
+      if (trR) {
+        rrectPath(sx, trR.x, trR.y, trR.w, trR.h, 22);
+        sx.fillStyle = "rgba(13, 21, 32, 0.68)"; sx.fill();
+        sx.strokeStyle = "rgba(186, 216, 245, 0.16)"; sx.lineWidth = 0.85; sx.stroke();
+        sx.textAlign = "left"; sx.textBaseline = "middle";
+        sx.fillStyle = "rgba(212,228,244,0.64)"; sx.font = "500 13px " + FONT_FAM;
+        sx.fillText("Трафик", trR.x + 15, trR.y + 24);
+        var trPillR = rel($("b-tr-pill"));
+        if (trPillR) {
+          rrectPath(sx, trPillR.x, trPillR.y, trPillR.w, trPillR.h, trPillR.h / 2);
+          sx.fillStyle = st.trTone === "warn" ? "rgba(245,190,114,0.16)" : "rgba(110,231,200,0.15)"; sx.fill();
+          sx.fillStyle = st.trTone === "warn" ? "#fbd7a1" : "#a7f3e0";
+          sx.font = "600 11px " + FONT_FAM; sx.textAlign = "center";
+          sx.fillText(st.trPill || "Безлимит", trPillR.x + trPillR.w / 2, trPillR.y + trPillR.h * 0.52);
+        }
+        // Дуга + 21 насечка
+        var gcx = trR.x + trR.w / 2, gcy = trR.y + 112, gRad = Math.min(54, trR.w * 0.34);
+        var pct = st.used < 0 ? 1 : Math.max(0.06, Math.min(1, st.used / (st.limit || 10)));
+        var litN = Math.round(pct * 21);
+        for (var ti = 0; ti < 21; ti++) {
+          var a = Math.PI + (ti / 20) * Math.PI;
+          sx.strokeStyle = ti < litN ? (st.used >= 0 ? "rgba(245,190,114,0.72)" : "rgba(166,215,255,0.68)") : "rgba(196,222,248,0.16)";
+          sx.lineWidth = 1.4; sx.lineCap = "round";
+          sx.beginPath();
+          sx.moveTo(gcx + Math.cos(a) * (gRad - 11), gcy + Math.sin(a) * (gRad - 11));
+          sx.lineTo(gcx + Math.cos(a) * (gRad - 6), gcy + Math.sin(a) * (gRad - 6));
+          sx.stroke();
+        }
+        sx.strokeStyle = "rgba(186,216,245,0.12)"; sx.lineWidth = 5.5;
+        sx.beginPath(); sx.arc(gcx, gcy, gRad, Math.PI, Math.PI * 2); sx.stroke();
+        sx.strokeStyle = st.used < 0 ? "#8cc8ff" : "#f5be72";
+        sx.beginPath(); sx.arc(gcx, gcy, gRad, Math.PI, Math.PI + Math.PI * pct); sx.stroke();
+        sx.textAlign = "center"; sx.fillStyle = "#f4f8fd";
+        sx.font = "700 " + (st.used < 0 ? "29px " : "21px ") + FONT_FAM;
+        sx.fillText(st.leftBig || "∞", gcx, gcy - (st.used < 0 ? 10 : 8));
+        sx.fillStyle = "rgba(212,228,244,0.64)"; sx.font = "400 11.5px " + FONT_FAM;
+        sx.fillText(st.left || "", gcx, trR.y + trR.h - 20);
+      }
+
+      // 5) Bento-плитка «Устройства»
+      var dvR = rel($("tile-devices"));
+      if (dvR) {
+        rrectPath(sx, dvR.x, dvR.y, dvR.w, dvR.h, 22);
+        sx.fillStyle = "rgba(13, 21, 32, 0.68)"; sx.fill();
+        sx.strokeStyle = "rgba(186, 216, 245, 0.16)"; sx.lineWidth = 0.85; sx.stroke();
+        sx.textAlign = "left"; sx.textBaseline = "middle";
+        sx.fillStyle = "rgba(212,228,244,0.64)"; sx.font = "500 13px " + FONT_FAM;
+        sx.fillText("Устройства", dvR.x + 15, dvR.y + 24);
+        var dvPillR = rel($("b-dev-pill"));
+        if (dvPillR) {
+          rrectPath(sx, dvPillR.x, dvPillR.y, dvPillR.w, dvPillR.h, dvPillR.h / 2);
+          sx.fillStyle = "rgba(140,200,255,0.16)"; sx.fill();
+          sx.fillStyle = "#cbe6ff"; sx.font = "600 11px " + FONT_FAM; sx.textAlign = "center";
+          sx.fillText(st.devPill || "До 5", dvPillR.x + dvPillR.w / 2, dvPillR.y + dvPillR.h * 0.52);
+        }
+        var dBigR = rel($("c-dev"));
+        sx.textAlign = "left"; sx.fillStyle = "#f4f8fd"; sx.font = "700 28px " + FONT_FAM;
+        sx.fillText((($("c-dev") && $("c-dev").dataset.rollVal) || st.dev || "1 из 5"), dvR.x + 15, dBigR ? dBigR.y + dBigR.h * 0.5 : dvR.y + 62);
+        sx.fillStyle = "rgba(212,228,244,0.64)"; sx.font = "400 11.5px " + FONT_FAM;
+        sx.fillText(st.devSub || "Активных слотов", dvR.x + 15, (dBigR ? dBigR.y + dBigR.h + 10 : dvR.y + 84));
+        var stR = rel($("dev-stems"));
+        if (stR) {
+          var stepX = (stR.w - 20) / 4;
+          for (var si = 0; si < 5; si++) {
+            var sxp = stR.x + 10 + si * stepX;
+            var isAct = si < (st.devActive || 1), isAv = si < (st.devMax || 5);
+            var hLn = isAct ? 32 : isAv ? 24 : 16;
+            sx.strokeStyle = isAct ? "#8cc8ff" : isAv ? "rgba(140,200,255,0.28)" : "rgba(186,216,245,0.14)";
+            sx.lineWidth = 2; sx.lineCap = "round";
+            sx.beginPath(); sx.moveTo(sxp, stR.y + stR.h); sx.lineTo(sxp, stR.y + stR.h - hLn); sx.stroke();
+            sx.fillStyle = isAct ? "#e2f3ff" : isAv ? "rgba(140,200,255,0.44)" : "rgba(186,216,245,0.20)";
+            sx.beginPath(); sx.arc(sxp, stR.y + stR.h - hLn - 6, isAct ? 5.2 : 4.5, 0, 6.283); sx.fill();
+          }
+        }
+      }
+
+      // 6) Текст примечания (#h-note)
+      var noteR = rel($("h-note"));
+      if (noteR && noteR.y < H) {
+        sx.fillStyle = "rgba(212,228,244,0.64)"; sx.font = "400 13px " + FONT_FAM;
+        sx.textAlign = "left"; sx.textBaseline = "top";
+        drawWrapped(sx, $("h-note").textContent, noteR.x, noteR.y, noteR.w, 18.5);
+      }
+
+      // 7) Главная ледяная кнопка CTA (#home-cta)
+      var ctaR = rel($("home-cta"));
+      if (ctaR && ctaR.y < H) {
+        rrectPath(sx, ctaR.x, ctaR.y, ctaR.w, ctaR.h, 18);
+        var cg = sx.createLinearGradient(0, ctaR.y, 0, ctaR.y + ctaR.h);
+        cg.addColorStop(0, "#add8ff"); cg.addColorStop(1, "#73b6fa");
+        sx.fillStyle = cg; sx.fill();
+        sx.fillStyle = "#06111e"; sx.font = "700 16.5px " + FONT_FAM;
+        sx.textAlign = "center"; sx.textBaseline = "middle";
+        sx.fillText((($("home-cta").dataset.rollVal) || st.cta || "Добавить в Happ"), ctaR.x + ctaR.w / 2, ctaR.y + ctaR.h * 0.52);
+      }
+
+      // 8) Блок «Помощь» и видимые ячейки
+      var ghead = $("home") ? $("home").querySelector(".ghead") : null;
+      var ghR = rel(ghead);
+      if (ghR && ghR.y < H) {
+        sx.fillStyle = "rgba(212,228,244,0.64)"; sx.font = "600 12px " + FONT_FAM;
+        sx.textAlign = "left"; sx.textBaseline = "middle";
+        sx.fillText("ПОМОЩЬ", ghR.x, ghR.y + ghR.h * 0.5);
+      }
+      var grp = $("home") ? $("home").querySelector(".group") : null;
+      var grpR = rel(grp);
+      if (grpR && grpR.y < H) {
+        rrectPath(sx, grpR.x, grpR.y, grpR.w, grpR.h, 22);
+        sx.fillStyle = "rgba(13, 21, 32, 0.64)"; sx.fill();
+        sx.strokeStyle = "rgba(186, 216, 245, 0.14)"; sx.lineWidth = 0.8; sx.stroke();
+        var cells = grp.querySelectorAll("button.cell");
+        for (var ci = 0; ci < cells.length; ci++) {
+          var cr = rel(cells[ci]);
+          if (!cr || cr.y > H || cr.y + cr.h < 0) continue;
+          if (ci > 0) {
+            sx.strokeStyle = "rgba(196,220,246,0.10)"; sx.lineWidth = 1;
+            sx.beginPath(); sx.moveTo(cr.x + 58, cr.y); sx.lineTo(cr.x + cr.w - 16, cr.y); sx.stroke();
+          }
+          rrectPath(sx, cr.x + 16, cr.y + (cr.h - 32) / 2, 32, 32, 10);
+          sx.fillStyle = "rgba(186,218,250,0.10)"; sx.fill();
+          var tEl = cells[ci].querySelector(".t");
+          if (tEl) {
+            sx.fillStyle = "#f4f8fd"; sx.font = "500 15.5px " + FONT_FAM;
+            sx.textAlign = "left"; sx.textBaseline = "middle";
+            sx.fillText(tEl.textContent.trim(), cr.x + 60, cr.y + cr.h * 0.5);
+          }
+        }
+      }
+
+      // 9) Плавающая нижняя панель вкладок (.tabbar)
+      var tbR = rel(tb);
+      if (tbR && tbR.y < H) {
+        rrectPath(sx, tbR.x, tbR.y, tbR.w, tbR.h, tbR.h / 2);
+        sx.fillStyle = "rgba(10, 17, 26, 0.84)"; sx.fill();
+        sx.strokeStyle = "rgba(214, 234, 255, 0.22)"; sx.lineWidth = 0.9; sx.stroke();
+        var bw = (tbR.w - 10) / 4;
+        rrectPath(sx, tbR.x + 5 + tabIdx * bw, tbR.y + 5, bw, tbR.h - 10, (tbR.h - 10) / 2);
+        sx.fillStyle = "rgba(140, 200, 255, 0.22)"; sx.fill();
+        var btns = tb.querySelectorAll("button");
+        sx.font = "600 10.5px " + FONT_FAM; sx.textAlign = "center"; sx.textBaseline = "middle";
+        for (var bi = 0; bi < btns.length; bi++) {
+          var br = rel(btns[bi]);
+          if (!br) continue;
+          var isCur = bi === tabIdx;
+          sx.fillStyle = isCur ? "#8cc8ff" : "rgba(212,228,244,0.62)";
+          sx.beginPath(); sx.arc(br.x + br.w / 2, br.y + 18, 7.5, 0, 6.283); sx.fill();
+          sx.fillText(btns[bi].textContent.trim(), br.x + br.w / 2, br.y + br.h - 11);
+        }
+      }
+
+      var gl = engine.gl;
+      gl.activeTexture(gl.TEXTURE0);
+      gl.bindTexture(gl.TEXTURE_2D, engine.tex);
+      gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, src);
+
+      restX = cx0 + cardRect.width * 0.805;
+      restY = cy0 + cardRect.height * 0.405;
+      restR = Math.min(cardRect.width, cardRect.height) * 0.212;
+      return true;
+    }
+
+    function render(now, dt) {
+      var gl = engine.gl, U = engine.U, pal = CryoOrb.palette();
+      var av = 1 - Math.exp(-22 * dt);
+      velX += (Math.max(-1, Math.min(1, x.s / 580)) - velX) * av;
+      velY += (Math.max(-1, Math.min(1, y.s / 580)) - velY) * av;
+      gl.uniform2f(U.res, cv.width, cv.height);
+      gl.uniform2f(U.ctr, x.v * dpr, y.v * dpr);
+      gl.uniform2f(U.vel, velX, velY);
+      gl.uniform1f(U.R, rad.v * dpr);
+      gl.uniform1f(U.dpr, dpr);
+      gl.uniform1f(U.refractAmt, 0.96 * amt.v);
+      gl.uniform1f(U.prismAmt, 1.0 * amt.v);
+      gl.uniform1f(U.tintMix, 0.30);
+      gl.uniform1f(U.aura, 0.95 * amt.v);
+      gl.uniform1f(U.t, now * 0.001);
+      gl.uniform1f(U.expand, 0.0);
+      gl.uniform1f(U.ready, 0.20 * amt.v);
+      gl.uniform3fv(U.cMid, pal.mid);
+      gl.uniform3fv(U.cHi, pal.hi);
+      gl.uniform3fv(U.cRim, pal.rim);
+      gl.clearColor(0, 0, 0, 0);
+      gl.clear(gl.COLOR_BUFFER_BIT);
+      gl.drawArrays(gl.TRIANGLES, 0, 3);
+    }
+
+    function forceClose() {
+      active = false; dragging = false; docking = false; dock = 0; pulsed = false; wokeOrb = false; tabBusy = false;
+      if (raf) { cancelAnimationFrame(raf); raf = 0; }
+      passBox.classList.remove("mag-on", "mag-docking");
+      document.documentElement.classList.remove("tab-busy");
+      if (orbEl) orbEl.style.opacity = "";
+      if (socketEl) socketEl.style.opacity = "";
+      if (cv) { cv.classList.remove("on", "docking"); cv.style.opacity = ""; }
+    }
+
+    function frame(now) {
+      var dt = Math.max(0.001, Math.min(0.034, (now - last) / 1000 || 0.016)); last = now;
+      // При возврате: бархатная шёлковая пружина (k=108, d=19.2 -> плавный, мягкий, бесшовный полёт без «штыка»!)
+      springExp(x, tx, dt, dragging ? 860 : 108, dragging ? 38 : 19.2);
+      springExp(y, ty, dt, dragging ? 860 : 108, dragging ? 38 : 19.2);
+      springExp(rad, tR, dt, dragging ? 460 : 105, dragging ? 28 : 18.8);
+      springExp(amt, tAmt, dt, dragging ? 520 : 160, dragging ? 30 : 20);
+      amt.v = Math.max(0, Math.min(1, amt.v));
+
+      if (!dragging) {
+        var dist = Math.hypot(x.v - restX, y.v - restY);
+        var spd = Math.hypot(x.s, y.s);
+        // Будим 3D-аврору CryoOrb заранее на подлёте, чтобы она уже мягко крутилась внутри гнезда
+        if (!wokeOrb && dist < 72) {
+          wokeOrb = true; tabBusy = false;
+          document.documentElement.classList.remove("tab-busy");
+        }
+        // Начинаем плавное растворение кристалла в живую 3D-сферу, когда она мягко опустилась на гнездо
+        if (!docking && dist < 24 && spd < 185) {
+          docking = true;
+          passBox.classList.add("mag-docking");
+          if (cv) cv.classList.add("docking");
+          tAmt = 0.22;
+        }
+        if (docking) {
+          dock = Math.min(1, dock + dt / 0.42);
+          var ease = dock * dock * (3 - 2 * dock); // плавный S-кроссфейд (cubic smoothstep)
+          if (orbEl) orbEl.style.opacity = ease.toFixed(3);
+          if (socketEl) socketEl.style.opacity = (1 - ease).toFixed(3);
+          if (cv) cv.style.opacity = (1 - ease).toFixed(3);
+          if (!pulsed && dock >= 0.24) { pulsed = true; CryoOrb.pulse(); }
+          if (dock >= 1 && dist < 2.2) { forceClose(); return; }
+        }
+      }
+      render(now, dt);
+      raf = requestAnimationFrame(frame);
+    }
+
+    function clampTarget(clientX, clientY, isTouch) {
+      var lx = clientX - hostRect.left;
+      var ly = clientY - hostRect.top - (isTouch ? 20 : 0);
+      tx = Math.max(24, Math.min(W - 24, lx));
+      ty = Math.max(24, Math.min(H - 24, ly));
+    }
+
+    function start(clientX, clientY, isTouch) {
+      if (calm || isFlipping || pass.classList.contains("flip")) return false;
+      var resuming = active && !dragging;
+      passBox.style.setProperty("--press", "1");
+      passBox.classList.remove("mag-docking");
+      passBox.classList.add("mag-on");
+      if (orbEl) orbEl.style.opacity = "";
+      if (socketEl) socketEl.style.opacity = "";
+      if (!ensureGL()) { passBox.classList.remove("mag-on"); return false; }
+      if (!resuming && !captureViewport()) { passBox.classList.remove("mag-on"); return false; }
+      active = true; dragging = true; docking = false; dock = 0; pulsed = false; wokeOrb = false; tabBusy = true;
+      document.documentElement.classList.add("tab-busy");
+      if (cv) { cv.classList.remove("docking"); cv.style.opacity = ""; }
+      if (!resuming) {
+        x.v = restX; x.s = 0; y.v = restY; y.s = 0;
+        rad.v = restR; rad.s = 0; amt.v = 0.28; amt.s = 0; velX = 0; velY = 0;
+      }
+      tR = Math.min(68, Math.max(54, restR * 1.26));
+      tAmt = 1.0;
+      clampTarget(clientX, clientY, isTouch);
+      last = performance.now();
+      render(last, 0.016);
+      cv.classList.add("on");
+      haptic("medium");
+      if (!raf) raf = requestAnimationFrame(frame);
+      return true;
+    }
+
+    function release() {
+      if (!active) return;
+      dragging = false; docking = false; dock = 0; pulsed = false; wokeOrb = false;
+      // Во время полёта домой оставляем хрусталь полностью живым (tAmt = 1.0), растворяем только при мягкой стыковке!
+      tx = restX; ty = restY; tR = restR; tAmt = 1.0;
+      haptic("light");
+    }
+
+    // Надёжный iOS-жест: синхронный setPointerCapture + глобальные window-слушатели + touchmove preventDefault (сфера свободно ходит по всему экрану!)
+    var grab = null, holdT = 0;
+    function engageGrab() {
+      if (!grab || grab.engaged) return;
+      clearTimeout(holdT);
+      if (start(grab.cx, grab.cy, grab.touch)) {
+        grab.engaged = true;
+        suppressFlip = true;
+        clearTimeout(suppressT);
+      }
+    }
+    hit.addEventListener("pointerdown", function (e) {
+      if (e.button > 0 || calm || isFlipping || pass.classList.contains("flip")) return;
+      grab = { id: e.pointerId, x0: e.clientX, y0: e.clientY, cx: e.clientX, cy: e.clientY, touch: e.pointerType === "touch", engaged: false };
+      try { hit.setPointerCapture(e.pointerId); } catch (er) {}
+      clearTimeout(holdT);
+      holdT = setTimeout(engageGrab, 130);
+    });
+    function onMove(e) {
+      if (!grab || e.pointerId !== grab.id) return;
+      grab.cx = e.clientX; grab.cy = e.clientY;
+      if (!grab.engaged && Math.hypot(e.clientX - grab.x0, e.clientY - grab.y0) > 4) engageGrab();
+      if (grab.engaged && active) {
+        if (e.cancelable) e.preventDefault();
+        clampTarget(e.clientX, e.clientY, grab.touch);
+      }
+    }
+    function endGrab(e) {
+      if (!grab || (e && e.pointerId !== grab.id)) return;
+      clearTimeout(holdT);
+      var wasEngaged = grab.engaged;
+      grab = null;
+      if (wasEngaged) {
+        suppressFlip = true;
+        clearTimeout(suppressT);
+        suppressT = setTimeout(function () { suppressFlip = false; }, 280);
+        release();
+      }
+    }
+    window.addEventListener("pointermove", onMove, { passive: false });
+    window.addEventListener("pointerup", endGrab);
+    window.addEventListener("pointercancel", endGrab);
+    hit.addEventListener("touchmove", function (e) {
+      if (!grab || !e.touches || !e.touches.length) return;
+      var t0 = e.touches[0];
+      grab.cx = t0.clientX; grab.cy = t0.clientY;
+      if (!grab.engaged && Math.hypot(t0.clientX - grab.x0, t0.clientY - grab.y0) > 4) engageGrab();
+      if (grab.engaged && active) {
+        if (e.cancelable) e.preventDefault();
+        clampTarget(t0.clientX, t0.clientY, true);
+      }
+    }, { passive: false });
+    document.addEventListener("visibilitychange", function () { if (document.hidden && active) forceClose(); });
+
+    return { active: function () { return active; } };
+  })();
+
+  // ── 7. Wabi Cryo Glass Portal (онбординг при первом входе: потяни хрустальный купол вверх, чтобы увидеть Kryo Pass) ──
+  var WabiPortal = (function () {
+    var el = $("portal"), skipBtn = $("portal-skip"), copyEl = $("portal-copy"), hintEl = $("portal-hint");
+    if (!el) return { open: function () {}, isOpen: function () { return false; } };
+    var cv = null, engine = null, src = document.createElement("canvas"), sx = src.getContext("2d");
+    var isOpen = false, opening = false, dragging = false, raf = 0, last = 0, dpr = 1, W = 0, H = 0;
+    var restR = 128, restY = 0, x = { v: 0, s: 0 }, y = { v: 0, s: 0 }, rad = { v: 128, s: 0 }, exp = { v: 0, s: 0 };
+    var tx = 0, ty = 0, tR = 128, velX = 0, velY = 0, crossed = false;
+
+    function springExp(o, target, dt, k, d) {
+      o.s += (target - o.v) * k * dt;
+      o.s *= Math.exp(-d * dt);
+      o.v += o.s * dt;
+    }
+
+    function paintReveal() {
+      if (!W || !H) return;
+      sx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      sx.clearRect(0, 0, W, H);
+      // 1) Арктический фон (bg.webp + тёмная вуаль + мягкое северное сияние)
+      var bgG = sx.createLinearGradient(0, 0, 0, H);
+      bgG.addColorStop(0, "#091320"); bgG.addColorStop(0.5, "#0e1d30"); bgG.addColorStop(1, "#07101b");
+      sx.fillStyle = bgG; sx.fillRect(0, 0, W, H);
+      if (sharedBgReady && sharedBgImg.naturalWidth) {
+        var sc = Math.max((W + 24) / sharedBgImg.naturalWidth, (H + 24) / sharedBgImg.naturalHeight);
+        var dw = sharedBgImg.naturalWidth * sc, dh = sharedBgImg.naturalHeight * sc;
+        sx.save(); sx.globalAlpha = 0.72;
+        sx.drawImage(sharedBgImg, (W - dw) / 2, (H - dh) / 2, dw, dh);
+        sx.restore();
+        var ov = sx.createLinearGradient(0, 0, 0, H);
+        ov.addColorStop(0, "rgba(7,13,22,0.58)"); ov.addColorStop(0.46, "rgba(8,15,25,0.26)"); ov.addColorStop(1, "rgba(6,11,19,0.74)");
+        sx.fillStyle = ov; sx.fillRect(0, 0, W, H);
+      }
+
+      // Ледяное сияние в центре (подсвечивает Kryo Pass сквозь хрусталь) + люминесцентное арктическое сияние внизу для покоящегося купола
+      var bloom = sx.createRadialGradient(W * 0.5, H * 0.48, 16, W * 0.5, H * 0.48, W * 0.78);
+      bloom.addColorStop(0, "rgba(146, 214, 255, 0.44)"); bloom.addColorStop(0.50, "rgba(68, 144, 236, 0.20)"); bloom.addColorStop(1, "rgba(0,0,0,0)");
+      sx.fillStyle = bloom; sx.fillRect(0, 0, W, H);
+      var botGlow = sx.createRadialGradient(W * 0.5, H * 0.96, 8, W * 0.5, H * 0.96, W * 0.68);
+      botGlow.addColorStop(0, "rgba(176, 228, 255, 0.68)"); botGlow.addColorStop(0.42, "rgba(86, 162, 246, 0.32)"); botGlow.addColorStop(1, "rgba(0,0,0,0)");
+      sx.fillStyle = botGlow; sx.fillRect(0, 0, W, H);
+
+      // Тончайшие архитектурные ледяные линии и орбиты — именно они эффектно изгибаются и играют бриллиантовым огнём по краю хрусталя!
+      sx.save();
+      sx.strokeStyle = "rgba(196, 230, 255, 0.14)"; sx.lineWidth = 1;
+      for (var li = 0; li < 4; li++) {
+        sx.beginPath();
+        sx.ellipse(W * 0.5, H * 0.50, W * (0.34 + li * 0.13), H * (0.14 + li * 0.065), -0.18, 0, 6.283);
+        sx.stroke();
+      }
+      // Тонкие световые дуги в зоне нижнего купола (живая кристаллическая текстура на входе)
+      sx.strokeStyle = "rgba(216, 242, 255, 0.24)"; sx.lineWidth = 1.2;
+      for (var bi2 = 0; bi2 < 3; bi2++) {
+        sx.beginPath();
+        sx.arc(W * 0.5, H * 1.04, W * (0.28 + bi2 * 0.09), Math.PI * 1.12, Math.PI * 1.88);
+        sx.stroke();
+      }
+      sx.restore();
+
+      var FONT_FAM = '-apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", system-ui, "Segoe UI", Roboto, sans-serif';
+      var pad = 20, maxW = Math.min(358, W - pad * 2), leftX = (W - maxW) / 2;
+      var st = STATES[state] || STATES.trial;
+
+      // 2) Центральный editorial-герой портала (как "Meet Wabi.") прямо в зоне движения хрустального шара (y = 32%..68%)
+      var heroTop = H * 0.32;
+      var logoEl = $("brand-logo");
+      var titleY = heroTop;
+      if (logoEl && logoEl.complete && logoEl.naturalWidth) {
+        sx.save(); rrectPath(sx, W * 0.5 - 88, titleY - 17, 34, 34, 9); sx.clip();
+        sx.drawImage(logoEl, W * 0.5 - 88, titleY - 17, 34, 34); sx.restore();
+      }
+      sx.fillStyle = "#ffffff"; sx.font = "700 29px " + FONT_FAM; sx.textAlign = "left"; sx.textBaseline = "middle";
+      sx.fillText("Kryo Pass", W * 0.5 - 44, titleY + 1);
+
+      // 3) Главная карта Kryo Pass — прямо в центре свайпа (y ~ 37%..66%) с ярким хрустальным кантом
+      var cardY = heroTop + 36, cardH = maxW / 1.62;
+      paintPassFace(sx, leftX, cardY, maxW, cardH, { drawOrb: true, domFace: null });
+      sx.save();
+      rrectPath(sx, leftX + 0.5, cardY + 0.5, maxW - 1, cardH - 1, 23.5);
+      sx.strokeStyle = "rgba(216, 240, 255, 0.56)"; sx.lineWidth = 1.4; sx.stroke();
+      sx.restore();
+
+      // 4) Деликатная строка статуса под картой
+      var footY = cardY + cardH + 26;
+      sx.textAlign = "center"; sx.fillStyle = "rgba(224, 242, 255, 0.86)";
+      sx.font = "600 14.5px " + FONT_FAM;
+      sx.fillText((st.hdr || "Пробный · 3 дня") + "  ·  " + (st.dev || "1 из 5") + " устройств", W * 0.5, footY);
+      sx.fillStyle = "rgba(186, 220, 250, 0.52)";
+      sx.font = "500 12.5px " + FONT_FAM;
+      sx.fillText("Отпустите, чтобы открыть пропуск", W * 0.5, footY + 22);
+
+      if (engine) {
+        var gl = engine.gl;
+        gl.activeTexture(gl.TEXTURE0);
+        gl.bindTexture(gl.TEXTURE_2D, engine.tex);
+        gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, src);
+      }
+    }
+
+    function sizePortal() {
+      var r = el.getBoundingClientRect();
+      W = r.width || innerWidth; H = r.height || innerHeight;
+      dpr = Math.min(2, devicePixelRatio || 1);
+      cv.width = src.width = Math.round(W * dpr);
+      cv.height = src.height = Math.round(H * dpr);
+      engine.gl.viewport(0, 0, cv.width, cv.height);
+      restR = Math.min(138, Math.max(106, Math.min(W, H) * 0.31));
+      restY = H + restR * 0.34;
+      paintReveal();
+    }
+
+    function destroyGL() {
+      if (raf) { cancelAnimationFrame(raf); raf = 0; }
+      if (engine && engine.gl) {
+        try { var ext = engine.gl.getExtension("WEBGL_lose_context"); if (ext) ext.loseContext(); } catch (er) {}
+      }
+      engine = null;
+      if (cv) { cv.remove(); cv = null; }
+    }
+
+    function finishClose(markSeen) {
+      isOpen = false; opening = false; dragging = false; tabBusy = false;
+      document.documentElement.classList.remove("tab-busy");
+      if (markSeen) try { localStorage.setItem("kryo-portal-seen", "1"); } catch (er) {}
+      el.classList.add("fading");
+      setTimeout(function () {
+        el.hidden = true; el.classList.remove("fading");
+        destroyGL();
+        CryoOrb.pulse();
+      }, 320);
+    }
+
+    function triggerUnlock() {
+      if (opening || !isOpen) return;
+      opening = true; dragging = false;
+      tx = W * 0.5; ty = H * 0.44;
+      tR = Math.hypot(W, H) * 0.78;
+      if (hintEl) hintEl.style.opacity = "0";
+      if (skipBtn) skipBtn.style.opacity = "0";
+      haptic("ok");
+    }
+
+    function render(now, dt) {
+      if (!engine) return;
+      var gl = engine.gl, U = engine.U, pal = CryoOrb.palette();
+      var av = 1 - Math.exp(-18 * dt);
+      velX += (Math.max(-1, Math.min(1, x.s / 680)) - velX) * av;
+      velY += (Math.max(-1, Math.min(1, y.s / 680)) - velY) * av;
+
+      var progress = Math.max(0, Math.min(1, (restY - y.v) / Math.max(1, restY - H * 0.34)));
+      if (copyEl) {
+        var cop = Math.max(0, Math.min(1, 1 - progress * 1.75 - exp.v * 2.2));
+        copyEl.style.opacity = cop.toFixed(3);
+        copyEl.style.transform = "translate3d(0," + (-progress * 26).toFixed(1) + "px,0) scale(" + (1 - progress * 0.04).toFixed(3) + ")";
+      }
+      if (hintEl && !opening) {
+        hintEl.style.opacity = dragging ? "0" : Math.max(0, 1 - progress * 3.5).toFixed(3);
+      }
+
+      var breathe = (!dragging && !opening) ? Math.sin(now * 0.0022) * 3.8 : 0;
+      var readyGlow = opening ? 1.0 : (crossed ? 0.85 : progress * 0.35);
+      gl.uniform2f(U.res, cv.width, cv.height);
+      gl.uniform2f(U.ctr, x.v * dpr, (y.v + breathe) * dpr);
+      gl.uniform2f(U.vel, velX, velY);
+      gl.uniform1f(U.R, rad.v * dpr);
+      gl.uniform1f(U.dpr, dpr);
+      gl.uniform1f(U.refractAmt, Math.max(0, 1.0 - exp.v * 1.15));
+      gl.uniform1f(U.prismAmt, Math.max(0, (0.95 + progress * 0.35) * (1.0 - exp.v * 1.2)));
+      gl.uniform1f(U.tintMix, 0.34 * (1 - progress * 0.35));
+      gl.uniform1f(U.aura, 1.05);
+      gl.uniform1f(U.t, now * 0.001);
+      gl.uniform1f(U.expand, exp.v);
+      gl.uniform1f(U.ready, readyGlow);
+      gl.uniform3fv(U.cMid, pal.mid);
+      gl.uniform3fv(U.cHi, pal.hi);
+      gl.uniform3fv(U.cRim, pal.rim);
+      gl.clearColor(0, 0, 0, 0);
+      gl.clear(gl.COLOR_BUFFER_BIT);
+      gl.drawArrays(gl.TRIANGLES, 0, 3);
+    }
+
+    function frame(now) {
+      if (!isOpen) return;
+      var dt = Math.max(0.001, Math.min(0.034, (now - last) / 1000 || 0.016)); last = now;
+      if (opening) {
+        springExp(x, tx, dt, 220, 24);
+        springExp(y, ty, dt, 220, 24);
+        springExp(rad, tR, dt, 180, 18);
+        exp.v = Math.min(1, exp.v + dt * 2.5);
+        render(now, dt);
+        if (exp.v >= 0.96 || rad.v >= tR * 0.88) { finishClose(true); return; }
+      } else {
+        springExp(x, tx, dt, dragging ? 620 : 280, dragging ? 34 : 22);
+        springExp(y, ty, dt, dragging ? 620 : 280, dragging ? 34 : 22);
+        springExp(rad, tR, dt, 340, 24);
+        render(now, dt);
+      }
+      raf = requestAnimationFrame(frame);
+    }
+
+    var ptr = null;
+    el.addEventListener("pointerdown", function (e) {
+      if (!isOpen || opening || e.target.closest("#portal-skip")) return;
+      var r = el.getBoundingClientRect();
+      var lx = e.clientX - r.left, ly = e.clientY - r.top;
+      ptr = { id: e.pointerId, x0: lx, y0: ly, t0: performance.now(), lastY: ly, lastT: performance.now(), vy: 0, rect: r };
+      dragging = true; crossed = false;
+      try { el.setPointerCapture(e.pointerId); } catch (er) {}
+      haptic("light");
+      tx = W * 0.5 + (lx - W * 0.5) * 0.65;
+      ty = Math.min(restY - 12, Math.max(H * 0.18, ly - 10));
+      tR = Math.min(106, Math.max(88, Math.min(W, H) * 0.255));
+    });
+    function portalMove(clientX, clientY) {
+      if (!ptr || opening) return;
+      var now = performance.now();
+      var lx = clientX - ptr.rect.left, ly = clientY - ptr.rect.top;
+      var dt = Math.max(4, now - ptr.lastT);
+      ptr.vy = ((ly - ptr.lastY) / dt) * 1000;
+      ptr.lastY = ly; ptr.lastT = now;
+      tx = Math.max(W * 0.14, Math.min(W * 0.86, lx));
+      ty = Math.max(H * 0.18, Math.min(restY + 14, ly - 18));
+      var past = ty < H * 0.56;
+      if (past !== crossed) { crossed = past; haptic("sel"); }
+      tR = past ? Math.min(122, Math.max(100, Math.min(W, H) * 0.295)) : Math.min(104, Math.max(86, Math.min(W, H) * 0.252));
+    }
+    window.addEventListener("pointermove", function (e) {
+      if (!ptr || e.pointerId !== ptr.id || opening) return;
+      if (e.cancelable) e.preventDefault();
+      portalMove(e.clientX, e.clientY);
+    }, { passive: false });
+    el.addEventListener("touchmove", function (e) {
+      if (!ptr || opening || !e.touches || !e.touches.length) return;
+      if (e.cancelable) e.preventDefault();
+      portalMove(e.touches[0].clientX, e.touches[0].clientY);
+    }, { passive: false });
+    function portalUp(e) {
+      if (!ptr || (e && e.pointerId !== ptr.id) || opening) return;
+      var p = ptr; ptr = null; dragging = false;
+      var moved = Math.hypot((e ? e.clientX - p.rect.left : p.x0) - p.x0, (e ? e.clientY - p.rect.top : p.y0) - p.y0);
+      var tappedDome = moved < 14 && (performance.now() - p.t0) < 280 && p.y0 > H * 0.66;
+      if (tappedDome || ty < H * 0.58 || p.vy < -420) {
+        triggerUnlock();
+      } else {
+        tx = W * 0.5; ty = restY; tR = restR;
+        haptic("light");
+      }
+    }
+    window.addEventListener("pointerup", portalUp);
+    window.addEventListener("pointercancel", portalUp);
+    if (skipBtn) skipBtn.addEventListener("click", function () { haptic("light"); finishClose(true); });
+
+    function open(force) {
+      if (calm && !force) return;
+      if (isOpen) return;
+      var ir = $("iris"); if (ir) ir.classList.add("done");
+      el.hidden = false; el.classList.remove("fading");
+      if (copyEl) { copyEl.style.opacity = "1"; copyEl.style.transform = "none"; }
+      if (hintEl) hintEl.style.opacity = "1";
+      if (skipBtn) skipBtn.style.opacity = "1";
+      cv = document.createElement("canvas");
+      cv.className = "portal-cv"; cv.setAttribute("aria-hidden", "true");
+      el.appendChild(cv);
+      engine = wabiCreateGL(cv);
+      if (!engine) { cv.remove(); cv = null; el.hidden = true; return; }
+      cv.addEventListener("webglcontextlost", function (ev) { ev.preventDefault(); finishClose(false); });
+      isOpen = true; opening = false; dragging = false; tabBusy = true;
+      document.documentElement.classList.add("tab-busy");
+      sizePortal();
+      x.v = tx = W * 0.5; x.s = 0;
+      y.v = ty = restY; y.s = 0;
+      rad.v = tR = restR; rad.s = 0;
+      exp.v = 0; exp.s = 0; velX = 0; velY = 0;
+      if (!sharedBgReady) {
+        var onBg = function () { if (isOpen && engine) paintReveal(); };
+        sharedBgImg.addEventListener("load", onBg, { once: true });
+      }
+      last = performance.now();
+      render(last, 0.016);
+      raf = requestAnimationFrame(frame);
+    }
+
+    addEventListener("resize", function () { if (isOpen && engine && !opening) sizePortal(); });
+    return { open: open, isOpen: function () { return isOpen; }, close: function () { if (isOpen) finishClose(true); } };
+  })();
+  if ($("replay-portal")) $("replay-portal").addEventListener("click", function () { haptic("light"); WabiPortal.open(true); });
 
   // Панель вкладок: 120fps Apple iOS 26 V2 Liquid Glass (реальная рефракция фона + кромки панели, 0 texImage2D в кадре, вне backdrop-filter поддерева)
   var bubble = $("bubble"), tabW = 0, tabIdx = 0;
@@ -2542,6 +3793,12 @@ button:focus-visible, a:focus-visible, .pass:focus-visible { outline: 2px solid 
   else if (calm) $("home").classList.remove("anim");
   else animT = setTimeout(function () { $("home").classList.remove("anim"); }, 960);
   initTG(); var sdk = $("tgsdk"); if (sdk && !TG) sdk.addEventListener("load", initTG);
+  var portalSeen = false;
+  try { portalSeen = localStorage.getItem("kryo-portal-seen") === "1"; } catch (e) {}
+  var pq = q.get("portal");
+  if (!calm && (pq === "1" || (pq !== "0" && !portalSeen))) {
+    requestAnimationFrame(function () { WabiPortal.open(pq === "1"); });
+  }
 })();
 </script>
 </body>
