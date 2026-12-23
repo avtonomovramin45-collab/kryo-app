@@ -453,28 +453,31 @@ h1 {
 .face canvas.ice { position: absolute; inset: 0; width: 100%; height: 100%; opacity: .52; }
 .face canvas.orb { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 0; transition: opacity .18s ease; }
 .passbox.mag-on .face canvas.orb { opacity: 0; }
-.passbox.mag-on .pass-tilt { transform: rotateX(0deg) rotateY(0deg) scale(1) !important; transition: transform .22s var(--spring); }
+.passbox.mag-on .pass-tilt { transform: rotateX(0deg) rotateY(0deg) scale(1) !important; transition: none !important; }
 .orb-socket {
   position: absolute;
   left: 80.5%;
   top: 40.5%;
-  width: 26.2%;
+  width: 26.8%;
   aspect-ratio: 1;
-  transform: translate(-50%, -50%) scale(.92);
+  transform: translate(-50%, -50%) scale(.90);
   border-radius: 50%;
   pointer-events: none;
   z-index: 0;
   opacity: 0;
-  background: radial-gradient(circle, rgba(110, 178, 255, 0.10) 0%, rgba(12, 22, 36, 0.36) 70%, transparent 100%);
-  box-shadow: inset 0 1px 6px rgba(2, 8, 18, 0.65), inset 0 0 0 1px rgba(186, 222, 255, 0.16);
-  transition: opacity .24s ease, transform .3s var(--spring);
+  background: radial-gradient(circle, rgba(132, 202, 255, 0.16) 0%, rgba(18, 34, 56, 0.42) 64%, transparent 100%);
+  box-shadow:
+    inset 0 2px 10px rgba(2, 8, 18, 0.78),
+    inset 0 0 0 1px rgba(196, 230, 255, 0.28),
+    0 0 20px rgba(120, 190, 255, 0.18);
+  transition: opacity .22s ease, transform .32s var(--spring);
 }
 .passbox.mag-on .orb-socket { opacity: 1; transform: translate(-50%, -50%) scale(1); }
 .orb-hit {
   position: absolute;
   left: 80.5%;
   top: 40.5%;
-  width: 34%;
+  width: 38%;
   aspect-ratio: 1;
   transform: translate(-50%, -50%);
   border-radius: 50%;
@@ -488,10 +491,10 @@ h1 {
 .pass.flip .orb-hit { pointer-events: none; }
 .magcv {
   position: absolute;
-  left: -34px;
-  top: -34px;
-  width: calc(100% + 68px);
-  height: calc(100% + 68px);
+  left: -48px;
+  top: -48px;
+  width: calc(100% + 96px);
+  height: calc(100% + 96px);
   z-index: 7;
   pointer-events: none;
   opacity: 0;
@@ -1215,36 +1218,45 @@ body.sheet-open .sheet .cell:nth-child(3) { transition-delay: 190ms; }
 }
 .portal-title {
   margin: 0;
-  font-size: clamp(30px, 8.2vw, 36px);
-  line-height: 1.08;
+  font-size: clamp(32px, 8.6vw, 38px);
+  line-height: 1.06;
   font-weight: 700;
-  letter-spacing: -.032em;
-  color: #f4f9ff;
-  text-shadow: 0 6px 28px rgba(2, 8, 18, 0.65);
+  letter-spacing: -.036em;
+  background: linear-gradient(110deg, #dceeff 0%, #ffffff 34%, #b6dcff 56%, #ffffff 78%, #d2e8ff 100%);
+  background-size: 220% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: titleGlint 7s ease-in-out infinite;
+  filter: drop-shadow(0 8px 26px rgba(2, 8, 18, 0.68));
+}
+@keyframes titleGlint {
+  0%, 100% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
 }
 .portal-sub {
-  margin: 12px auto 0;
-  max-width: 270px;
+  margin: 13px auto 0;
+  max-width: 264px;
   font-size: 14.5px;
-  line-height: 1.4;
-  color: rgba(206, 226, 246, 0.62);
+  line-height: 1.42;
+  color: rgba(210, 230, 248, 0.64);
 }
 .portal-hint {
   position: absolute;
   left: 0;
   right: 0;
-  bottom: calc(108px + env(safe-area-inset-bottom, 0px));
+  bottom: calc(114px + env(safe-area-inset-bottom, 0px));
   z-index: 2;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 5px;
+  gap: 6px;
   pointer-events: none;
-  color: rgba(214, 236, 255, 0.72);
+  color: rgba(220, 240, 255, 0.78);
   font-size: 12.5px;
   font-weight: 500;
-  letter-spacing: .01em;
-  text-shadow: 0 2px 12px rgba(3, 8, 16, 0.85);
+  letter-spacing: .015em;
+  text-shadow: 0 2px 14px rgba(3, 8, 16, 0.90);
   transition: opacity .24s ease;
 }
 .portal-hint svg {
@@ -2232,95 +2244,116 @@ button:focus-visible, a:focus-visible, .pass:focus-visible { outline: 2px solid 
   pass.addEventListener("click", flip);
   pass.addEventListener("keydown", function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); flip(); } });
 
-  // ── 5. Общий физический шейдер Wabi Crystal Sphere (3D Snell-рефракция, выпуклая лупа, дисперсия на кромке, блик и каустика) ──
+  // ── 5. Физический шейдер Wabi Optical Crystal v2 (архитектурный студийный блик-полумесяц, толстый мениск, 7-точечная дисперсия, сфокусированная каустика под сферой) ──
   var WABI_VS = "attribute vec2 a;varying vec2 v;void main(){v=vec2(a.x*.5+.5,.5-a.y*.5);gl_Position=vec4(a,0.,1.);}";
   var WABI_FS = [
     "precision highp float;",
     "varying vec2 v;",
     "uniform sampler2D tex;",
     "uniform vec2 res,ctr,vel;",
-    "uniform float R,dpr,refractAmt,prismAmt,tintMix,aura,t,expand;",
+    "uniform float R,dpr,refractAmt,prismAmt,tintMix,aura,t,expand,ready;",
     "uniform vec3 cMid,cHi,cRim;",
     "vec2 sampleUV(vec2 pt){return clamp(pt/res,vec2(.001),vec2(.999));}",
     "void main(){",
     "  vec2 px=v*res;",
     "  vec2 d=px-ctr;",
-    "  // Деликатная упругая инерция тяжёлого хрусталя (без резинового растяжения)",
+    "  // Деликатная упругая инерция тяжёлого сапфирового кристалла",
     "  float vMag=min(length(vel),1.0);",
     "  vec2 vDir=vMag>0.001?vel/vMag:vec2(0.,-1.);",
     "  vec2 vPerp=vec2(-vDir.y,vDir.x);",
-    "  float sLong=1.0+vMag*0.052*(1.0-expand);",
-    "  float sShort=1.0-vMag*0.030*(1.0-expand);",
+    "  float sLong=1.0+vMag*0.048*(1.0-expand);",
+    "  float sShort=1.0-vMag*0.028*(1.0-expand);",
     "  vec2 dDef=vDir*(dot(d,vDir)/sLong)+vPerp*(dot(d,vPerp)/sShort);",
     "  vec2 p=dDef/max(1.0,R);",
     "  float r2=dot(p,p);",
     "  float r=sqrt(r2);",
     "  float aa=clamp((1.0-r)*R/max(1.0,dpr)+0.5,0.0,1.0);",
-    "  // Вне хрустальной сферы: мягкая парящая тень и тонкий арктический ореол",
+    "  // Вне сферы: мягкая парящая тень + сфокусированное световое пятно каустики под стеклом + ореол",
     "  if(aa<=0.001){",
-    "    vec2 dSh=d-vec2(vel.x*4.0*dpr,9.0*dpr);",
+    "    vec2 dSh=d-vec2(vel.x*3.5*dpr,10.0*dpr);",
     "    float rSh=length(dSh)/max(1.0,R);",
-    "    float sh=0.46*(1.0-expand)*exp(-max(0.0,rSh-0.90)*5.2);",
-    "    float glow=aura*(1.0-expand)*0.26*exp(-max(0.0,r-0.96)*4.4);",
-    "    vec3 gRgb=mix(cMid,cRim,0.58)*glow;",
-    "    float aOut=clamp(sh+glow,0.0,1.0);",
-    "    gl_FragColor=vec4(gRgb,aOut);",
+    "    float sh=0.50*(1.0-expand)*exp(-max(0.0,rSh-0.88)*4.8);",
+    "    // Сфокусированный зайчик каустики, проходящий сквозь шар на поверхность снизу-справа",
+    "    vec2 dCa=d-vec2(R*0.26,R*0.38);",
+    "    float caOut=0.22*aura*(1.0-expand)*exp(-dot(dCa,dCa)/(R*R*0.36))*smoothstep(0.95,1.18,r);",
+    "    float glow=aura*(1.0-expand)*(0.28+ready*0.20)*exp(-max(0.0,r-0.96)*3.8);",
+    "    vec3 gRgb=mix(cMid,cHi,0.45+ready*0.35)*(glow+caOut);",
+    "    float aOut=clamp(sh+glow+caOut,0.0,1.0);",
+    "    gl_FragColor=vec4(min(gRgb,vec3(aOut)),aOut);",
     "    return;",
     "  }",
     "  vec2 pc=r>0.999?p/r*0.999:p;",
     "  float nz=sqrt(max(0.0001,1.0-dot(pc,pc)));",
     "  vec3 N=vec3(pc.x,pc.y,nz);",
     "  vec3 I=vec3(0.0,0.0,-1.0);",
-    "  // Физический закон Снеллиуса: сапфировое число Аббе — центр 100% резкий, дисперсия только на крутой фаске!",
-    "  float edgeDisp=smoothstep(0.56,0.985,r)*prismAmt;",
-    "  float iorG=1.50;",
-    "  float iorR=1.50-0.028*edgeDisp;",
-    "  float iorB=1.50+0.032*edgeDisp;",
+    "  // Толстая сферическая оптика: чистая лупа в центре (~1.44x) + драматичное втягивание по крутому мениску (r > 0.62)",
+    "  float meniscus=pow(r,3.6);",
+    "  float edgeDisp=smoothstep(0.46,0.985,r)*prismAmt;",
+    "  float iorG=1.51;",
+    "  float iorR=1.51-0.036*edgeDisp;",
+    "  float iorB=1.51+0.042*edgeDisp;",
     "  vec3 Tr=refract(I,N,1.0/iorR);",
     "  vec3 Tg=refract(I,N,1.0/iorG);",
     "  vec3 Tb=refract(I,N,1.0/iorB);",
-    "  // Выпуклая лупа в центре (~1.38x кристальная резкость) + плавный сферический изгиб по кромке",
-    "  float thick=R*(0.74+0.30*pow(r,2.6))*refractAmt;",
+    "  // Внутренний захват кромки (thick meniscus curvature — главный визуальный код Wabi & VisionOS)",
+    "  float thick=R*(0.78+0.58*meniscus)*refractAmt;",
     "  vec2 offR=Tr.xy*thick;",
     "  vec2 offG=Tg.xy*thick;",
     "  vec2 offB=Tb.xy*thick;",
-    "  // 5-точечная спектральная выборка: шёлковый хрустальный перелив без резких красных/зелёных полос",
-    "  vec3 sR=texture2D(tex,sampleUV(px+offR)).rgb;",
-    "  vec3 sRG=texture2D(tex,sampleUV(px+mix(offR,offG,0.5))).rgb;",
-    "  vec3 sG=texture2D(tex,sampleUV(px+offG)).rgb;",
-    "  vec3 sGB=texture2D(tex,sampleUV(px+mix(offG,offB,0.5))).rgb;",
-    "  vec3 sB=texture2D(tex,sampleUV(px+offB)).rgb;",
-    "  vec3 col=vec3(sR.r*0.58+sRG.r*0.42, sRG.g*0.20+sG.g*0.60+sGB.g*0.20, sGB.b*0.42+sB.b*0.58);",
-    "  // Чёткость и лёгкий оптический контраст внутри хрусталя",
-    "  col=mix(col,col*1.05+vec3(0.008,0.014,0.022),refractAmt*0.65);",
-    "  // Мягкое затухание оптических бликов при полном раскрытии портала",
-    "  float glassVis=clamp(1.0-expand*1.15,0.0,1.0);",
-    "  // Внутренний перелив авроры у кромки кристалла",
-    "  float fres=pow(1.0-nz,2.85);",
+    "  // 7-точечная непрерывная спектральная выборка: ювелирный алмазный огонь на гранях, 0 грязных полос!",
+    "  vec3 s0=texture2D(tex,sampleUV(px+offR)).rgb;",
+    "  vec3 s1=texture2D(tex,sampleUV(px+mix(offR,offG,0.34))).rgb;",
+    "  vec3 s2=texture2D(tex,sampleUV(px+mix(offR,offG,0.68))).rgb;",
+    "  vec3 s3=texture2D(tex,sampleUV(px+offG)).rgb;",
+    "  vec3 s4=texture2D(tex,sampleUV(px+mix(offG,offB,0.34))).rgb;",
+    "  vec3 s5=texture2D(tex,sampleUV(px+mix(offG,offB,0.68))).rgb;",
+    "  vec3 s6=texture2D(tex,sampleUV(px+offB)).rgb;",
+    "  vec3 col=vec3(",
+    "    s0.r*0.34+s1.r*0.36+s2.r*0.22+s3.r*0.08,",
+    "    s1.g*0.10+s2.g*0.22+s3.g*0.36+s4.g*0.22+s5.g*0.10,",
+    "    s3.b*0.08+s4.b*0.22+s5.b*0.36+s6.b*0.34",
+    "  );",
+    "  // Оптическая чистота и контраст внутри сапфирового стекла",
+    "  col=mix(col,col*1.08+vec3(0.012,0.020,0.032),refractAmt*0.70);",
+    "  float glassVis=clamp(1.0-expand*1.18,0.0,1.0);",
+    "  float fres=pow(1.0-nz,2.55);",
     "  float ang=atan(pc.y,pc.x);",
-    "  // Тонкая ледяная призматическая каустика по внешней фаске (голубой лёд + жемчуг + намёк сирени)",
-    "  vec3 prismTint=vec3(0.76+0.20*cos(ang*2.0+t*0.65),0.89+0.10*cos(ang*2.0+2.1+t*0.65),0.98+0.02*cos(ang*2.0+4.2+t*0.65));",
-    "  vec3 rimGlow=mix(cRim,prismTint,0.42*prismAmt);",
-    "  // Студийный верхне-левый блик + нижне-правая внутренняя фокусирующая каустика",
-    "  vec3 L1=normalize(vec3(-0.46-vel.x*0.18,-0.68-vel.y*0.14,0.56));",
-    "  vec3 L2=normalize(vec3(0.52-vel.x*0.12,0.66-vel.y*0.12,0.52));",
-    "  float specSharp=pow(max(dot(N,L1),0.0),58.0)*0.68;",
-    "  float specSilk=pow(max(dot(N,L1),0.0),7.5)*0.14;",
-    "  float caustic=pow(max(dot(N,L2),0.0),4.6)*pow(1.0-nz,1.40)*0.48;",
-    "  // Тонкий внутренний арктический френель + активная палитра тарифа на кромке",
-    "  col=mix(col,mix(cMid,cHi,0.45),fres*(0.18+tintMix*0.26)*glassVis);",
-    "  col+=rimGlow*fres*0.44*glassVis;",
-    "  col+=mix(cHi,vec3(0.95,0.98,1.0),0.45)*caustic*glassVis;",
-    "  col+=vec3(0.96,0.99,1.0)*(specSharp+specSilk)*glassVis;",
-    "  // Хирургически чёткая 1px стеклянная кромка (hairline rim)",
-    "  float hair=smoothstep(1.60*dpr,0.0,abs((1.0-r)*R-0.55*dpr));",
-    "  float hairLit=0.38+0.62*pow(max(dot(N,L1),0.0),1.4);",
-    "  col=mix(col,mix(rimGlow,vec3(1.0),0.64),hair*hairLit*0.88*glassVis);",
-    "  col*=1.0-smoothstep(0.89,0.995,r)*0.12*glassVis;",
+    "  // 1) Внутреннее живое дыхание арктической авроры у кромки (делает купол «живым» даже в покое!)",
+    "  float waveA=0.5+0.5*sin(ang*2.0-t*1.15+pc.x*2.4);",
+    "  float waveB=0.5+0.5*cos(ang*3.0+t*0.85-pc.y*2.2);",
+    "  vec3 auroraRim=mix(cMid,cHi,waveA*0.65+0.20);",
+    "  // 2) Изящный призматический обод (голубой сапфир + жемчуг + тёплый бриллиантовый отблеск)",
+    "  vec3 prismFire=vec3(",
+    "    0.76+0.24*cos(ang*2.0-0.6+t*0.5),",
+    "    0.88+0.12*cos(ang*2.0+1.5+t*0.5),",
+    "    0.98+0.02*cos(ang*2.0+3.4+t*0.5)",
+    "  );",
+    "  vec3 rimColor=mix(auroraRim,prismFire,0.52*prismAmt);",
+    "  // 3) Архитектурный студийный блик-полумесяц сверху-слева (никаких «пластиковых круглых точек»!)",
+    "  float arcAng=ang+2.28-vel.x*0.32;",
+    "  float arcWrap=exp(-pow(sin(arcAng*0.5)*2.15,2.0));",
+    "  float topArc=exp(-pow((r-0.80)/0.075,2.0))*arcWrap*0.74;",
+    "  float topSoft=exp(-pow((r-0.68)/0.22,2.0))*pow(arcWrap,0.7)*0.16;",
+    "  // 4) Внутренняя фокусирующая дуга каустики внизу-справа (свет прошёл сквозь шар и отразился от задней стенки)",
+    "  float botAng=ang-0.82+vel.x*0.22;",
+    "  float botWrap=exp(-pow(sin(botAng*0.5)*2.0,2.0));",
+    "  float innerCaustic=exp(-pow((r-0.83)/0.095,2.0))*botWrap*(0.52+ready*0.24);",
+    "  // 5) Двойная хрустальная фаска: внутренняя линия преломления (~5px от края) + внешняя алмазная кромка 1px",
+    "  float innerBevel=exp(-pow(((1.0-r)*R-5.2*dpr)/(2.2*dpr),2.0))*(0.26+waveB*0.14);",
+    "  float outerHair=smoothstep(1.55*dpr,0.0,abs((1.0-r)*R-0.55*dpr));",
+    "  float hairLit=0.44+0.56*max(arcWrap,botWrap*0.85);",
+    "  // Собираем благородный хрусталь",
+    "  col=mix(col,mix(cMid,cHi,0.50),fres*(0.16+tintMix*0.28+ready*0.12)*glassVis);",
+    "  col+=rimColor*fres*(0.46+ready*0.28)*glassVis;",
+    "  col+=mix(cHi,vec3(0.96,0.99,1.0),0.55)*(innerCaustic+innerBevel)*glassVis;",
+    "  col+=vec3(0.97,0.99,1.0)*(topArc+topSoft)*glassVis;",
+    "  col=mix(col,mix(rimColor,vec3(1.0),0.68),outerHair*hairLit*(0.88+ready*0.12)*glassVis);",
+    "  // Тонкий внутренний контраст по самому внешнему краю для осязаемой толщины линзы",
+    "  col*=1.0-smoothstep(0.92,0.998,r)*0.10*glassVis;",
     "  vec4 inside=vec4(min(col,vec3(1.0)),1.0);",
     "  if(aa>=0.999){gl_FragColor=inside;return;}",
-    "  vec2 dSh2=d-vec2(vel.x*4.0*dpr,9.0*dpr);",
-    "  float sh2=0.46*(1.0-expand)*exp(-max(0.0,length(dSh2)/max(1.0,R)-0.90)*5.2)*(1.0-aa);",
+    "  vec2 dSh2=d-vec2(vel.x*3.5*dpr,10.0*dpr);",
+    "  float sh2=0.50*(1.0-expand)*exp(-max(0.0,length(dSh2)/max(1.0,R)-0.88)*4.8)*(1.0-aa);",
     "  gl_FragColor=mix(vec4(0.0,0.0,0.0,sh2),inside,aa);",
     "}"].join("\n");
 
@@ -2348,7 +2381,7 @@ button:focus-visible, a:focus-visible, .pass:focus-visible { outline: 2px solid 
     gl.bindTexture(gl.TEXTURE_2D, tex);
     [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]].forEach(function (q) { gl.texParameteri(gl.TEXTURE_2D, q[0], q[1]); });
     var U = {};
-    ["tex", "res", "ctr", "vel", "R", "dpr", "refractAmt", "prismAmt", "tintMix", "aura", "t", "expand", "cMid", "cHi", "cRim"].forEach(function (n) { U[n] = gl.getUniformLocation(pr, n); });
+    ["tex", "res", "ctr", "vel", "R", "dpr", "refractAmt", "prismAmt", "tintMix", "aura", "t", "expand", "ready", "cMid", "cHi", "cRim"].forEach(function (n) { U[n] = gl.getUniformLocation(pr, n); });
     gl.uniform1i(U.tex, 0);
     return { gl: gl, tex: tex, U: U };
   }
@@ -2505,10 +2538,10 @@ button:focus-visible, a:focus-visible, .pass:focus-visible { outline: 2px solid 
   var CardMagnifier = (function () {
     var hit = $("orb-hit");
     if (!hit) return { active: function () { return false; } };
-    var M = 34, cv = null, engine = null, src = document.createElement("canvas"), sx = src.getContext("2d");
+    var M = 48, cv = null, engine = null, src = document.createElement("canvas"), sx = src.getContext("2d");
     var dpr = 1, W = 0, H = 0, cw = 0, ch = 0, restX = 0, restY = 0, restR = 46;
     var x = { v: 0, s: 0 }, y = { v: 0, s: 0 }, rad = { v: 46, s: 0 }, amt = { v: 0, s: 0 };
-    var tx = 0, ty = 0, tR = 54, tAmt = 0;
+    var tx = 0, ty = 0, tR = 56, tAmt = 0;
     var active = false, dragging = false, raf = 0, last = 0, velX = 0, velY = 0, cardRect = null;
 
     function springExp(o, target, dt, k, d) {
@@ -2541,9 +2574,9 @@ button:focus-visible, a:focus-visible, .pass:focus-visible { outline: 2px solid 
 
       sx.setTransform(dpr, 0, 0, dpr, 0, 0);
       sx.clearRect(0, 0, W, H);
-      // Тёмная подложка за пределами карты (для мягкого преломления у самого края карты)
+      // Тёмная подложка за пределами карты + деликатные лучи, чтобы кромка лупы красиво преломляла границу карты
       var bgG = sx.createLinearGradient(0, 0, 0, H);
-      bgG.addColorStop(0, "#0b1420"); bgG.addColorStop(1, "#070e17");
+      bgG.addColorStop(0, "#0b1523"); bgG.addColorStop(1, "#060d16");
       sx.fillStyle = bgG; sx.fillRect(0, 0, W, H);
       paintPassFace(sx, M, M, cw, ch, { drawOrb: false, domFace: pass.querySelector(".face.front") });
 
@@ -2559,20 +2592,21 @@ button:focus-visible, a:focus-visible, .pass:focus-visible { outline: 2px solid 
 
     function render(now, dt) {
       var gl = engine.gl, U = engine.U, pal = CryoOrb.palette();
-      var av = 1 - Math.exp(-20 * dt);
-      velX += (Math.max(-1, Math.min(1, x.s / 620)) - velX) * av;
-      velY += (Math.max(-1, Math.min(1, y.s / 620)) - velY) * av;
+      var av = 1 - Math.exp(-22 * dt);
+      velX += (Math.max(-1, Math.min(1, x.s / 580)) - velX) * av;
+      velY += (Math.max(-1, Math.min(1, y.s / 580)) - velY) * av;
       gl.uniform2f(U.res, cv.width, cv.height);
       gl.uniform2f(U.ctr, x.v * dpr, y.v * dpr);
       gl.uniform2f(U.vel, velX, velY);
       gl.uniform1f(U.R, rad.v * dpr);
       gl.uniform1f(U.dpr, dpr);
-      gl.uniform1f(U.refractAmt, 0.94 * amt.v);
-      gl.uniform1f(U.prismAmt, 0.92 * amt.v);
-      gl.uniform1f(U.tintMix, 0.35);
-      gl.uniform1f(U.aura, 0.85 * amt.v);
+      gl.uniform1f(U.refractAmt, 0.96 * amt.v);
+      gl.uniform1f(U.prismAmt, 1.0 * amt.v);
+      gl.uniform1f(U.tintMix, 0.30);
+      gl.uniform1f(U.aura, 0.95 * amt.v);
       gl.uniform1f(U.t, now * 0.001);
       gl.uniform1f(U.expand, 0.0);
+      gl.uniform1f(U.ready, 0.18 * amt.v);
       gl.uniform3fv(U.cMid, pal.mid);
       gl.uniform3fv(U.cHi, pal.hi);
       gl.uniform3fv(U.cRim, pal.rim);
@@ -2591,10 +2625,10 @@ button:focus-visible, a:focus-visible, .pass:focus-visible { outline: 2px solid 
 
     function frame(now) {
       var dt = Math.max(0.001, Math.min(0.034, (now - last) / 1000 || 0.016)); last = now;
-      springExp(x, tx, dt, dragging ? 760 : 420, dragging ? 36 : 26);
-      springExp(y, ty, dt, dragging ? 760 : 420, dragging ? 36 : 26);
-      springExp(rad, tR, dt, 460, 28);
-      springExp(amt, tAmt, dt, 520, 30);
+      springExp(x, tx, dt, dragging ? 860 : 420, dragging ? 38 : 26);
+      springExp(y, ty, dt, dragging ? 860 : 420, dragging ? 38 : 26);
+      springExp(rad, tR, dt, 480, 28);
+      springExp(amt, tAmt, dt, 540, 30);
       amt.v = Math.max(0, Math.min(1, amt.v));
       render(now, dt);
       if (!dragging && Math.hypot(x.v - restX, y.v - restY) < 1.2 && Math.hypot(x.s, y.s) < 14 && amt.v < 0.04) {
@@ -2607,20 +2641,21 @@ button:focus-visible, a:focus-visible, .pass:focus-visible { outline: 2px solid 
 
     function clampTarget(clientX, clientY, isTouch) {
       var lx = clientX - cardRect.left;
-      var ly = clientY - cardRect.top - (isTouch ? 14 : 0);
-      tx = M + Math.max(12, Math.min(cw - 12, lx));
-      ty = M + Math.max(12, Math.min(ch - 12, ly));
+      var ly = clientY - cardRect.top - (isTouch ? 18 : 0);
+      tx = M + Math.max(-4, Math.min(cw + 4, lx));
+      ty = M + Math.max(-4, Math.min(ch + 4, ly));
     }
 
     function start(clientX, clientY, isTouch) {
       if (calm || isFlipping || pass.classList.contains("flip")) return false;
-      if (!ensureGL() || !captureCard()) return false;
+      passBox.style.setProperty("--press", "1");
+      passBox.classList.add("mag-on");
+      if (!ensureGL() || !captureCard()) { passBox.classList.remove("mag-on"); return false; }
       active = true; dragging = true; tabBusy = true;
       document.documentElement.classList.add("tab-busy");
-      passBox.classList.add("mag-on");
       x.v = restX; x.s = 0; y.v = restY; y.s = 0;
-      rad.v = restR; rad.s = 0; amt.v = 0.25; amt.s = 0; velX = 0; velY = 0;
-      tR = Math.min(62, Math.max(50, restR * 1.18));
+      rad.v = restR; rad.s = 0; amt.v = 0.28; amt.s = 0; velX = 0; velY = 0;
+      tR = Math.min(64, Math.max(52, restR * 1.22));
       tAmt = 1.0;
       clampTarget(clientX, clientY, isTouch);
       last = performance.now();
@@ -2638,7 +2673,7 @@ button:focus-visible, a:focus-visible, .pass:focus-visible { outline: 2px solid 
       haptic("light");
     }
 
-    // Жест захвата сферы: короткий тап по-прежнему переворачивает карту, удержание (165ms) или свайп (>6px) снимает лупу!
+    // Надёжный iOS-жест: синхронный setPointerCapture + глобальные window-слушатели + touchmove preventDefault (сфера никогда не «замирает» при выходе пальца за пределы orb-hit!)
     var grab = null, holdT = 0;
     function engageGrab() {
       if (!grab || grab.engaged) return;
@@ -2647,21 +2682,24 @@ button:focus-visible, a:focus-visible, .pass:focus-visible { outline: 2px solid 
         grab.engaged = true;
         suppressFlip = true;
         clearTimeout(suppressT);
-        try { hit.setPointerCapture(grab.id); } catch (er) {}
       }
     }
     hit.addEventListener("pointerdown", function (e) {
       if (e.button > 0 || calm || isFlipping || pass.classList.contains("flip")) return;
       grab = { id: e.pointerId, x0: e.clientX, y0: e.clientY, cx: e.clientX, cy: e.clientY, touch: e.pointerType === "touch", engaged: false };
+      try { hit.setPointerCapture(e.pointerId); } catch (er) {}
       clearTimeout(holdT);
-      holdT = setTimeout(engageGrab, 165);
+      holdT = setTimeout(engageGrab, 130);
     });
-    hit.addEventListener("pointermove", function (e) {
+    function onMove(e) {
       if (!grab || e.pointerId !== grab.id) return;
       grab.cx = e.clientX; grab.cy = e.clientY;
-      if (!grab.engaged && Math.hypot(e.clientX - grab.x0, e.clientY - grab.y0) > 6) engageGrab();
-      if (grab.engaged && active) { e.preventDefault(); clampTarget(e.clientX, e.clientY, grab.touch); }
-    });
+      if (!grab.engaged && Math.hypot(e.clientX - grab.x0, e.clientY - grab.y0) > 4) engageGrab();
+      if (grab.engaged && active) {
+        if (e.cancelable) e.preventDefault();
+        clampTarget(e.clientX, e.clientY, grab.touch);
+      }
+    }
     function endGrab(e) {
       if (!grab || (e && e.pointerId !== grab.id)) return;
       clearTimeout(holdT);
@@ -2674,8 +2712,20 @@ button:focus-visible, a:focus-visible, .pass:focus-visible { outline: 2px solid 
         release();
       }
     }
-    hit.addEventListener("pointerup", endGrab);
-    hit.addEventListener("pointercancel", endGrab);
+    window.addEventListener("pointermove", onMove, { passive: false });
+    window.addEventListener("pointerup", endGrab);
+    window.addEventListener("pointercancel", endGrab);
+    // Страховка для iOS Safari WKWebView: блокируем нативный скролл и дублируем трекинг по touchmove
+    hit.addEventListener("touchmove", function (e) {
+      if (!grab || !e.touches || !e.touches.length) return;
+      var t0 = e.touches[0];
+      grab.cx = t0.clientX; grab.cy = t0.clientY;
+      if (!grab.engaged && Math.hypot(t0.clientX - grab.x0, t0.clientY - grab.y0) > 4) engageGrab();
+      if (grab.engaged && active) {
+        if (e.cancelable) e.preventDefault();
+        clampTarget(t0.clientX, t0.clientY, true);
+      }
+    }, { passive: false });
     document.addEventListener("visibilitychange", function () { if (document.hidden && active) forceClose(); });
 
     return { active: function () { return active; } };
@@ -2715,39 +2765,60 @@ button:focus-visible, a:focus-visible, .pass:focus-visible { outline: 2px solid 
         sx.fillStyle = ov; sx.fillRect(0, 0, W, H);
       }
 
-      // Ледяное сияние в центре (подсвечивает Kryo Pass сквозь хрусталь) + мягкое нижнее сияние для покоящегося купола
-      var bloom = sx.createRadialGradient(W * 0.5, H * 0.44, 14, W * 0.5, H * 0.44, W * 0.72);
-      bloom.addColorStop(0, "rgba(136, 206, 255, 0.34)"); bloom.addColorStop(0.55, "rgba(64, 134, 224, 0.14)"); bloom.addColorStop(1, "rgba(0,0,0,0)");
+      // Ледяное сияние в центре (подсвечивает Kryo Pass сквозь хрусталь) + люминесцентное арктическое сияние внизу для покоящегося купола
+      var bloom = sx.createRadialGradient(W * 0.5, H * 0.48, 16, W * 0.5, H * 0.48, W * 0.78);
+      bloom.addColorStop(0, "rgba(146, 214, 255, 0.44)"); bloom.addColorStop(0.50, "rgba(68, 144, 236, 0.20)"); bloom.addColorStop(1, "rgba(0,0,0,0)");
       sx.fillStyle = bloom; sx.fillRect(0, 0, W, H);
-      var botGlow = sx.createRadialGradient(W * 0.5, H * 0.94, 10, W * 0.5, H * 0.94, W * 0.58);
-      botGlow.addColorStop(0, "rgba(130, 198, 255, 0.42)"); botGlow.addColorStop(0.55, "rgba(62, 128, 214, 0.16)"); botGlow.addColorStop(1, "rgba(0,0,0,0)");
+      var botGlow = sx.createRadialGradient(W * 0.5, H * 0.96, 8, W * 0.5, H * 0.96, W * 0.68);
+      botGlow.addColorStop(0, "rgba(176, 228, 255, 0.68)"); botGlow.addColorStop(0.42, "rgba(86, 162, 246, 0.32)"); botGlow.addColorStop(1, "rgba(0,0,0,0)");
       sx.fillStyle = botGlow; sx.fillRect(0, 0, W, H);
+
+      // Тончайшие архитектурные ледяные линии и орбиты — именно они эффектно изгибаются и играют бриллиантовым огнём по краю хрусталя!
+      sx.save();
+      sx.strokeStyle = "rgba(196, 230, 255, 0.14)"; sx.lineWidth = 1;
+      for (var li = 0; li < 4; li++) {
+        sx.beginPath();
+        sx.ellipse(W * 0.5, H * 0.50, W * (0.34 + li * 0.13), H * (0.14 + li * 0.065), -0.18, 0, 6.283);
+        sx.stroke();
+      }
+      // Тонкие световые дуги в зоне нижнего купола (живая кристаллическая текстура на входе)
+      sx.strokeStyle = "rgba(216, 242, 255, 0.24)"; sx.lineWidth = 1.2;
+      for (var bi2 = 0; bi2 < 3; bi2++) {
+        sx.beginPath();
+        sx.arc(W * 0.5, H * 1.04, W * (0.28 + bi2 * 0.09), Math.PI * 1.12, Math.PI * 1.88);
+        sx.stroke();
+      }
+      sx.restore();
 
       var FONT_FAM = '-apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", system-ui, "Segoe UI", Roboto, sans-serif';
       var pad = 20, maxW = Math.min(358, W - pad * 2), leftX = (W - maxW) / 2;
       var st = STATES[state] || STATES.trial;
 
-      // 2) Центральный editorial-герой портала (как "Meet Wabi.") прямо в зоне движения хрустального шара (y = 33%..68%)
-      var heroTop = H * 0.33;
+      // 2) Центральный editorial-герой портала (как "Meet Wabi.") прямо в зоне движения хрустального шара (y = 32%..68%)
+      var heroTop = H * 0.32;
       var logoEl = $("brand-logo");
       var titleY = heroTop;
       if (logoEl && logoEl.complete && logoEl.naturalWidth) {
-        sx.save(); rrectPath(sx, W * 0.5 - 86, titleY - 16, 32, 32, 9); sx.clip();
-        sx.drawImage(logoEl, W * 0.5 - 86, titleY - 16, 32, 32); sx.restore();
+        sx.save(); rrectPath(sx, W * 0.5 - 88, titleY - 17, 34, 34, 9); sx.clip();
+        sx.drawImage(logoEl, W * 0.5 - 88, titleY - 17, 34, 34); sx.restore();
       }
-      sx.fillStyle = "#f4f9ff"; sx.font = "700 28px " + FONT_FAM; sx.textAlign = "left"; sx.textBaseline = "middle";
+      sx.fillStyle = "#ffffff"; sx.font = "700 29px " + FONT_FAM; sx.textAlign = "left"; sx.textBaseline = "middle";
       sx.fillText("Kryo Pass", W * 0.5 - 44, titleY + 1);
 
-      // 3) Главная карта Kryo Pass — прямо в центре свайпа (y ~ 38%..67%), чтобы шар красиво увеличивал "Пробный" и орб!
+      // 3) Главная карта Kryo Pass — прямо в центре свайпа (y ~ 37%..66%) с ярким хрустальным кантом
       var cardY = heroTop + 36, cardH = maxW / 1.62;
       paintPassFace(sx, leftX, cardY, maxW, cardH, { drawOrb: true, domFace: null });
+      sx.save();
+      rrectPath(sx, leftX + 0.5, cardY + 0.5, maxW - 1, cardH - 1, 23.5);
+      sx.strokeStyle = "rgba(216, 240, 255, 0.56)"; sx.lineWidth = 1.4; sx.stroke();
+      sx.restore();
 
-      // 4) Деликатная строка статуса под картой (без кричащих ярких прямоугольников)
+      // 4) Деликатная строка статуса под картой
       var footY = cardY + cardH + 26;
-      sx.textAlign = "center"; sx.fillStyle = "rgba(216, 236, 255, 0.78)";
+      sx.textAlign = "center"; sx.fillStyle = "rgba(224, 242, 255, 0.86)";
       sx.font = "600 14.5px " + FONT_FAM;
       sx.fillText((st.hdr || "Пробный · 3 дня") + "  ·  " + (st.dev || "1 из 5") + " устройств", W * 0.5, footY);
-      sx.fillStyle = "rgba(182, 214, 244, 0.46)";
+      sx.fillStyle = "rgba(186, 220, 250, 0.52)";
       sx.font = "500 12.5px " + FONT_FAM;
       sx.fillText("Отпустите, чтобы открыть пропуск", W * 0.5, footY + 22);
 
@@ -2820,18 +2891,20 @@ button:focus-visible, a:focus-visible, .pass:focus-visible { outline: 2px solid 
         hintEl.style.opacity = dragging ? "0" : Math.max(0, 1 - progress * 3.5).toFixed(3);
       }
 
-      var breathe = (!dragging && !opening) ? Math.sin(now * 0.0022) * 3.5 : 0;
+      var breathe = (!dragging && !opening) ? Math.sin(now * 0.0022) * 3.8 : 0;
+      var readyGlow = opening ? 1.0 : (crossed ? 0.85 : progress * 0.35);
       gl.uniform2f(U.res, cv.width, cv.height);
       gl.uniform2f(U.ctr, x.v * dpr, (y.v + breathe) * dpr);
       gl.uniform2f(U.vel, velX, velY);
       gl.uniform1f(U.R, rad.v * dpr);
       gl.uniform1f(U.dpr, dpr);
       gl.uniform1f(U.refractAmt, Math.max(0, 1.0 - exp.v * 1.15));
-      gl.uniform1f(U.prismAmt, Math.max(0, (0.85 + progress * 0.35) * (1.0 - exp.v * 1.2)));
-      gl.uniform1f(U.tintMix, 0.28 * (1 - progress * 0.4));
-      gl.uniform1f(U.aura, 0.95);
+      gl.uniform1f(U.prismAmt, Math.max(0, (0.95 + progress * 0.35) * (1.0 - exp.v * 1.2)));
+      gl.uniform1f(U.tintMix, 0.34 * (1 - progress * 0.35));
+      gl.uniform1f(U.aura, 1.05);
       gl.uniform1f(U.t, now * 0.001);
       gl.uniform1f(U.expand, exp.v);
+      gl.uniform1f(U.ready, readyGlow);
       gl.uniform3fv(U.cMid, pal.mid);
       gl.uniform3fv(U.cHi, pal.hi);
       gl.uniform3fv(U.cRim, pal.rim);
@@ -2872,19 +2945,29 @@ button:focus-visible, a:focus-visible, .pass:focus-visible { outline: 2px solid 
       ty = Math.min(restY - 12, Math.max(H * 0.18, ly - 10));
       tR = Math.min(106, Math.max(88, Math.min(W, H) * 0.255));
     });
-    el.addEventListener("pointermove", function (e) {
-      if (!ptr || e.pointerId !== ptr.id || opening) return;
+    function portalMove(clientX, clientY) {
+      if (!ptr || opening) return;
       var now = performance.now();
-      var lx = e.clientX - ptr.rect.left, ly = e.clientY - ptr.rect.top;
+      var lx = clientX - ptr.rect.left, ly = clientY - ptr.rect.top;
       var dt = Math.max(4, now - ptr.lastT);
       ptr.vy = ((ly - ptr.lastY) / dt) * 1000;
       ptr.lastY = ly; ptr.lastT = now;
-      tx = Math.max(W * 0.16, Math.min(W * 0.84, lx));
+      tx = Math.max(W * 0.14, Math.min(W * 0.86, lx));
       ty = Math.max(H * 0.18, Math.min(restY + 14, ly - 18));
       var past = ty < H * 0.56;
       if (past !== crossed) { crossed = past; haptic("sel"); }
-      tR = past ? Math.min(118, Math.max(98, Math.min(W, H) * 0.285)) : Math.min(102, Math.max(84, Math.min(W, H) * 0.245));
-    });
+      tR = past ? Math.min(122, Math.max(100, Math.min(W, H) * 0.295)) : Math.min(104, Math.max(86, Math.min(W, H) * 0.252));
+    }
+    window.addEventListener("pointermove", function (e) {
+      if (!ptr || e.pointerId !== ptr.id || opening) return;
+      if (e.cancelable) e.preventDefault();
+      portalMove(e.clientX, e.clientY);
+    }, { passive: false });
+    el.addEventListener("touchmove", function (e) {
+      if (!ptr || opening || !e.touches || !e.touches.length) return;
+      if (e.cancelable) e.preventDefault();
+      portalMove(e.touches[0].clientX, e.touches[0].clientY);
+    }, { passive: false });
     function portalUp(e) {
       if (!ptr || (e && e.pointerId !== ptr.id) || opening) return;
       var p = ptr; ptr = null; dragging = false;
@@ -2897,8 +2980,8 @@ button:focus-visible, a:focus-visible, .pass:focus-visible { outline: 2px solid 
         haptic("light");
       }
     }
-    el.addEventListener("pointerup", portalUp);
-    el.addEventListener("pointercancel", portalUp);
+    window.addEventListener("pointerup", portalUp);
+    window.addEventListener("pointercancel", portalUp);
     if (skipBtn) skipBtn.addEventListener("click", function () { haptic("light"); finishClose(true); });
 
     function open(force) {
