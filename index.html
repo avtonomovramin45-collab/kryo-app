@@ -43,6 +43,7 @@
   --spring: cubic-bezier(.22, 1, .36, 1);
   --spring-snappy: cubic-bezier(.32, .72, 0, 1);
   --soft: cubic-bezier(.22, 1.15, .45, 1);
+  --safe-top: calc(env(safe-area-inset-top, 0px) + var(--tg-content-safe-area-inset-top, 0px));
   color-scheme: dark;
 }
 
@@ -142,7 +143,7 @@ body.sheet-open .stage {
   margin: 0 auto;
   padding-left: max(16px, env(safe-area-inset-left, 0px));
   padding-right: max(16px, env(safe-area-inset-right, 0px));
-  padding-top: env(safe-area-inset-top, 0px);
+  padding-top: var(--safe-top);
   padding-bottom: 128px;
 }
 
@@ -194,15 +195,15 @@ body.sheet-open .stage {
 .roll-out { animation: rollOut .32s var(--spring) forwards; pointer-events: none; }
 .roll-in { animation: rollIn .38s var(--spring) forwards; }
 
-/* ── каскадное пружинное появление блоков (хореография вкладок) ── */
+/* ── каскадное направленное пружинное появление блоков (хореография вкладок) ── */
 @keyframes riseIn {
-  0% { opacity: 0; transform: translate3d(0, 16px, 0) scale(.985); }
+  0% { opacity: 0; transform: translate3d(calc(var(--dir, 0) * 18px), 12px, 0) scale(.985); }
   100% { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
 }
 .screen.anim .rv {
   opacity: 0;
-  animation: riseIn .42s var(--spring) forwards;
-  animation-delay: calc(var(--i, 0) * 28ms);
+  animation: riseIn .34s var(--spring) forwards;
+  animation-delay: calc(var(--i, 0) * 18ms);
 }
 
 /* ── шапка при прокрутке ── */
@@ -307,6 +308,13 @@ body.sheet-open .stage {
 .status-chip.ok .wave { color: var(--ok); }
 .status-chip.warn .wave { color: var(--warn); }
 .status-chip.warn .wave i { animation-duration: 2.6s; --hi: .62; }
+.status-chip.bad {
+  background: rgba(42, 16, 22, 0.74);
+  box-shadow: inset 0 1px 0 rgba(255, 184, 184, 0.28), 0 0 0 .75px rgba(244, 135, 135, 0.34);
+  color: #ffd8d8;
+}
+.status-chip.bad .wave { color: var(--bad); }
+.status-chip.bad .wave i { animation-duration: 1.05s; --hi: .95; }
 
 h1 {
   font-size: 31px;
@@ -612,6 +620,7 @@ h1 {
 }
 .ice-pill.ok { background: rgba(110, 231, 200, 0.14); color: #a7f3e0; box-shadow: inset 0 0 0 .75px rgba(110, 231, 200, 0.26); }
 .ice-pill.warn { background: rgba(245, 190, 114, 0.14); color: #fbd7a1; box-shadow: inset 0 0 0 .75px rgba(245, 190, 114, 0.28); }
+.ice-pill.bad { background: rgba(244, 135, 135, 0.16); color: #ffb8b8; box-shadow: inset 0 0 0 .75px rgba(244, 135, 135, 0.34); }
 
 /* Pinea полукруглая шкала трафика с каскадной подсветкой делений */
 .gauge-wrap {
@@ -808,6 +817,9 @@ button.cell:active { background: var(--fill-hi); transition-duration: 0s; }
     0 0 0 4px rgba(140, 200, 255, 0.12),
     0 18px 36px -14px rgba(45, 118, 210, 0.44);
 }
+.planlist .plan.best:not([aria-pressed="true"]) {
+  box-shadow: inset 0 1px 0 rgba(226, 244, 255, 0.32), 0 0 0 1px rgba(140, 200, 255, 0.28), var(--shadow-card);
+}
 .planlist .plan:active { transform: scale(.98); }
 .pill {
   display: inline-block;
@@ -820,6 +832,107 @@ button.cell:active { background: var(--fill-hi); transition-duration: 0s; }
   border-radius: 999px;
   margin-left: 7px;
   vertical-align: 1px;
+}
+.pill.best {
+  color: #a7f3e0;
+  background: rgba(110, 231, 200, 0.16);
+  box-shadow: inset 0 0 0 .75px rgba(110, 231, 200, 0.32);
+}
+/* Сравнение Бесплатный -> Подписка и живой расчёт продления */
+.cmp-card {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 14px;
+  border-radius: 20px;
+  margin-bottom: 12px;
+  background: var(--glass);
+  backdrop-filter: blur(18px) saturate(145%);
+  -webkit-backdrop-filter: blur(18px) saturate(145%);
+  box-shadow: inset 0 1px 0 var(--glass-rim), 0 0 0 .75px var(--glass-edge), var(--shadow-card);
+  position: relative;
+  z-index: 1;
+}
+.cmp-col { min-width: 0; }
+.cmp-col.pro { text-align: right; }
+.cmp-k { font-size: 11px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--secondary); }
+.cmp-col.pro .cmp-k { color: var(--kryo); }
+.cmp-v { font-size: 13.5px; font-weight: 600; color: var(--label); margin-top: 3px; white-space: nowrap; }
+.cmp-col:not(.pro) .cmp-v { color: rgba(212, 228, 244, 0.72); }
+.cmp-arr {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: rgba(140, 200, 255, 0.14);
+  color: var(--kryo);
+  box-shadow: inset 0 0 0 .75px rgba(140, 200, 255, 0.28);
+}
+.plan-summary {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 10px;
+  padding: 13px 16px;
+  margin-top: 12px;
+  border-radius: 18px;
+  background: rgba(16, 28, 43, 0.66);
+  box-shadow: inset 0 1px 0 rgba(226, 242, 255, 0.22), 0 0 0 .75px rgba(140, 200, 255, 0.22);
+  position: relative;
+  z-index: 1;
+}
+.plan-summary .k { font-size: 11.5px; color: var(--secondary); }
+.plan-summary .v { font-size: 15px; font-weight: 700; color: #eef7ff; margin-top: 2px; font-variant-numeric: tabular-nums; }
+.plan-summary .save .v { color: var(--ok); text-align: right; }
+.plan-summary .save .k { text-align: right; }
+/* Интерактивные шаги подключения и акцентная ОС-кнопка */
+.step-cell { cursor: pointer; }
+.step-cell .ico { transition: background .25s, color .25s, box-shadow .25s, transform .28s var(--soft); }
+.step-cell.done .ico {
+  background: rgba(110, 231, 200, 0.20);
+  color: #9bf5df;
+  box-shadow: inset 0 1px 0 rgba(215, 255, 244, 0.4), 0 0 0 .75px rgba(110, 231, 200, 0.38);
+  transform: scale(1.06);
+}
+.chip.primary {
+  background: linear-gradient(180deg, #add8ff 0%, #73b6fa 100%);
+  color: #06111e;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.72), 0 6px 16px -6px rgba(102, 174, 248, 0.56);
+}
+.ref-goal {
+  padding: 0 16px 14px;
+  font-size: 12.5px;
+  color: var(--secondary);
+}
+.ref-goal strong { color: var(--ice); font-weight: 600; }
+/* QR-шторка для приглашения друга */
+.qr-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 18px 16px 16px;
+  border-radius: 24px;
+  background: rgba(14, 24, 38, 0.74);
+  box-shadow: inset 0 1px 0 var(--glass-rim), 0 0 0 .75px var(--glass-edge);
+}
+.qr-frame {
+  padding: 12px;
+  border-radius: 20px;
+  background: #f6faff;
+  box-shadow: 0 14px 36px -12px rgba(4, 12, 24, 0.8), 0 0 0 1px rgba(214, 236, 255, 0.45);
+}
+.qr-frame canvas { display: block; width: 196px; height: 196px; }
+.qr-url {
+  margin-top: 12px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ice);
+  font-variant-numeric: tabular-nums;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .radio {
   margin-left: 12px;
@@ -945,7 +1058,7 @@ button.cell:active { background: var(--fill-hi); transition-duration: 0s; }
 .seg {
   position: relative;
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(4, 1fr);
   padding: 3px;
   border-radius: 14px;
   background: var(--glass);
@@ -960,10 +1073,11 @@ button.cell:active { background: var(--fill-hi); transition-duration: 0s; }
   border: 0;
   background: none;
   color: var(--secondary);
-  font: 600 13px var(--font);
-  padding: 8px 4px;
+  font: 600 12px var(--font);
+  padding: 8px 2px;
   cursor: pointer;
   transition: color .2s;
+  white-space: nowrap;
 }
 .seg button[aria-pressed="true"] { color: #eef7ff; }
 .seg .thumb {
@@ -971,7 +1085,7 @@ button.cell:active { background: var(--fill-hi); transition-duration: 0s; }
   top: 3px;
   bottom: 3px;
   left: 3px;
-  width: calc((100% - 6px) / 3);
+  width: calc((100% - 6px) / 4);
   border-radius: 11px;
   background: rgba(140, 200, 255, 0.22);
   box-shadow: inset 0 1px 0 rgba(235, 246, 255, 0.34), 0 0 0 .75px rgba(140, 200, 255, 0.30);
@@ -1002,7 +1116,6 @@ button.cell:active { background: var(--fill-hi); transition-duration: 0s; }
   box-shadow: 0 0 0 .75px var(--bar-edge), inset 0 1px 0 rgba(226, 242, 255, 0.28), var(--shadow-float);
   transition: transform .45s var(--spring-snappy), opacity .3s;
 }
-.refract .tabbar { backdrop-filter: url(#lgf) blur(10px) saturate(165%); }
 .tabbar.held { transform: translateX(-50%) scale(1.03); }
 body.sheet-open .tabbar { transform: translateX(-50%) translateY(140%); opacity: 0; }
 .tabbar button {
@@ -1091,7 +1204,7 @@ body.sheet-open .scrim { opacity: 1; pointer-events: auto; }
   transition: transform .52s var(--spring-snappy), visibility 0s linear .52s;
   touch-action: none;
 }
-body.sheet-open .sheet {
+.sheet.open {
   transform: translateY(var(--drag, 0px));
   visibility: visible;
   pointer-events: auto;
@@ -1099,10 +1212,10 @@ body.sheet-open .sheet {
 }
 .sheet.dragging { transition: none; }
 .sheet .cell { opacity: 0; transform: translateY(10px); transition: opacity .4s var(--spring), transform .45s var(--spring); }
-body.sheet-open .sheet .cell { opacity: 1; transform: none; }
-body.sheet-open .sheet .cell:nth-child(1) { transition-delay: 80ms; }
-body.sheet-open .sheet .cell:nth-child(2) { transition-delay: 135ms; }
-body.sheet-open .sheet .cell:nth-child(3) { transition-delay: 190ms; }
+.sheet.open .cell { opacity: 1; transform: none; }
+.sheet.open .cell:nth-child(1) { transition-delay: 80ms; }
+.sheet.open .cell:nth-child(2) { transition-delay: 135ms; }
+.sheet.open .cell:nth-child(3) { transition-delay: 190ms; }
 
 .grabber { width: 38px; height: 4px; border-radius: 3px; background: rgba(206, 228, 248, 0.28); margin: 0 auto 16px; }
 .sheet h2 { font-size: 22px; font-weight: 700; letter-spacing: -.02em; margin: 0 0 6px; text-align: center; }
@@ -1112,7 +1225,7 @@ body.sheet-open .sheet .cell:nth-child(3) { transition-delay: 190ms; }
 .island {
   position: fixed;
   z-index: 10;
-  top: calc(10px + env(safe-area-inset-top, 0px));
+  top: calc(10px + var(--safe-top));
   left: 50%;
   transform: translateX(-50%) scale(.6);
   width: 126px;
@@ -1173,7 +1286,7 @@ body.sheet-open .sheet .cell:nth-child(3) { transition-delay: 190ms; }
 }
 .portal-skip {
   position: absolute;
-  top: calc(14px + env(safe-area-inset-top, 0px));
+  top: calc(14px + var(--safe-top));
   right: 16px;
   z-index: 4;
   appearance: none;
@@ -1311,10 +1424,6 @@ button:focus-visible, a:focus-visible, .pass:focus-visible { outline: 2px solid 
     <span>Потяни вверх, чтобы открыть</span>
   </div>
 </div>
-<svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="lgf" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB" primitiveUnits="userSpaceOnUse">
-  <feImage id="lgmap" x="0" y="0" width="1" height="1" preserveAspectRatio="none" result="map"/>
-  <feDisplacementMap in="SourceGraphic" in2="map" scale="24" xChannelSelector="R" yChannelSelector="G"/></filter></svg>
-
 <div class="stage" id="stage"><div class="scroll" id="scroll"><div class="wrap">
   <div class="navbar" id="navbar"><span class="small" id="smalltitle">Пропуск</span></div>
 
@@ -1404,14 +1513,16 @@ button:focus-visible, a:focus-visible, .pass:focus-visible { outline: 2px solid 
       <div class="ans" id="a2"><div><p>Happ переподключается сам за долю секунды. Если страница не открылась, выключите и включите VPN.</p></div></div>
       <button class="cell faq" aria-expanded="false" aria-controls="a3"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 9.5L12 4.5l8.5 5"/><path d="M5.5 10v7.5M9.8 10v7.5M14.2 10v7.5M18.5 10v7.5M3.5 19.5h17"/></svg></span><span class="t">Российские сайты и банки</span><svg class="chev" width="8" height="14" viewBox="0 0 8 14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1.5 1.5L6.5 7l-5 5.5"/></svg></button>
       <div class="ans" id="a3"><div><p>Открываются напрямую, мимо VPN. Если какой-то сервис не работает, напишите нам — добавим его в список.</p></div></div>
+      <button class="cell" id="add-home" hidden><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M12 8v8M8 12h8"/></svg></span><span class="t">Добавить на главный экран<small>Открывать Kryo в один тап как приложение</small></span><svg class="chev" width="8" height="14" viewBox="0 0 8 14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1.5 1.5L6.5 7l-5 5.5"/></svg></button>
       <button class="cell" id="support"><span class="ico accent"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 6.5A2.5 2.5 0 017.5 4h9A2.5 2.5 0 0119 6.5v7a2.5 2.5 0 01-2.5 2.5H11l-4 3.5V16h0A2 2 0 015 14z"/></svg></span><span class="t">Написать в поддержку</span><svg class="chev" width="8" height="14" viewBox="0 0 8 14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1.5 1.5L6.5 7l-5 5.5"/></svg></button>
     </div>
 
     <div class="demo rv" style="--i:7">
-      <div class="gfoot">Демо-режим · потяни сферу по карте или переключи тариф</div>
+      <div class="gfoot">Демо-режим · потяни сферу по экрану или переключи тариф</div>
       <div class="seg" role="group" aria-label="Демо-состояние клиента"><span class="thumb" id="thumb"></span>
         <button id="st-trial" data-state="trial" aria-pressed="true">Пробный</button>
-        <button id="st-free" data-state="free" aria-pressed="false">Бесплатный</button>
+        <button id="st-free" data-state="free" aria-pressed="false">10 ГБ</button>
+        <button id="st-empty" data-state="empty" aria-pressed="false">Лимит 0</button>
         <button id="st-paid" data-state="paid" aria-pressed="false">Подписка</button>
       </div>
       <button class="btn tinted demo-replay" id="replay-portal" type="button">Повторить крио-портал входа</button>
@@ -1420,41 +1531,56 @@ button:focus-visible, a:focus-visible, .pass:focus-visible { outline: 2px solid 
 
   <section class="screen" id="connect" hidden>
     <h1 class="rv" style="--i:0">Подключение</h1>
-    <div class="subhead rv" style="--i:1">Настройка занимает меньше минуты</div>
+    <div class="subhead rv" style="--i:1" id="conn-sub">Настройка занимает меньше минуты</div>
     <div class="group rv" style="--i:2">
-      <div class="cell"><span class="ico accent">1</span><span class="t">Установите Happ<small>Бесплатное приложение</small><span class="stores"><a class="chip" href="https://apps.apple.com/us/app/happ-proxy-utility/id6504287215" target="_blank" rel="noopener">App Store</a><a class="chip" href="https://play.google.com/store/apps/details?id=com.happproxy" target="_blank" rel="noopener">Android</a></span></span></div>
-      <div class="cell"><span class="ico">2</span><span class="t">Добавьте пропуск<small>Кнопка ниже откроет Happ</small></span></div>
-      <div class="cell"><span class="ico">3</span><span class="t">Включите VPN<small>Профиль #1 выбран сразу</small></span></div>
+      <div class="cell step-cell" data-step="1"><span class="ico accent">1</span><span class="t">Установите Happ<small id="os-hint">Бесплатное приложение</small><span class="stores" id="stores"><a class="chip" id="store-ios" href="https://apps.apple.com/us/app/happ-proxy-utility/id6504287215" target="_blank" rel="noopener">App Store</a><a class="chip" id="store-and" href="https://play.google.com/store/apps/details?id=com.happproxy" target="_blank" rel="noopener">Google Play</a></span></span></div>
+      <div class="cell step-cell" data-step="2"><span class="ico">2</span><span class="t">Добавьте пропуск<small>Кнопка ниже откроет Happ со всеми 7 профилями</small></span></div>
+      <div class="cell step-cell" data-step="3"><span class="ico">3</span><span class="t">Включите VPN<small>Профиль #1 выбран автоматически</small></span></div>
     </div>
     <div class="actions rv" style="--i:3"><button class="btn add">Добавить в Happ</button></div>
 
-    <div class="ghead rv" style="--i:4">Профили в Happ</div>
+    <div class="ghead rv" style="--i:4">Профили в Happ · нажмите для подсказки</div>
     <div class="group rv" style="--i:5">
-      <div class="cell"><span class="ico accent"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 3L5.5 13.5H12L11 21l7.5-10.5H12z"/></svg></span><span class="t">#1 Основной<small>Начните с него</small></span><span class="ice-pill ok">Старт</span></div>
-      <div class="cell"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 3L5.5 13.5H12L11 21l7.5-10.5H12z"/></svg></span><span class="t">#2 Запасной<small>Тот же способ, другой порт</small></span></div>
-      <div class="cell"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 3L5.5 13.5H12L11 21l7.5-10.5H12z"/></svg></span><span class="t">#3 Запасной<small>Тот же способ, другой порт</small></span></div>
-      <div class="cell"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4l8.5 4.5L12 13 3.5 8.5z"/><path d="M3.5 12.5L12 17l8.5-4.5"/><path d="M3.5 16.2L12 20.7l8.5-4.5" opacity=".55"/></svg></span><span class="t">#4–#6 Резерв H3<small>Если #1–#3 не работают</small></span><span class="ice-pill">QUIC</span></div>
-      <div class="cell"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4l8.5 4.5L12 13 3.5 8.5z"/><path d="M3.5 12.5L12 17l8.5-4.5"/><path d="M3.5 16.2L12 20.7l8.5-4.5" opacity=".55"/></svg></span><span class="t">#7 Резерв TCP<small>Если оператор режет UDP</small></span><span class="ice-pill">TCP</span></div>
+      <button class="cell faq" aria-expanded="false" aria-controls="p1"><span class="ico accent"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 3L5.5 13.5H12L11 21l7.5-10.5H12z"/></svg></span><span class="t">#1 Основной<small>Максимальная скорость · Wi-Fi и LTE</small></span><span class="ice-pill ok">Старт</span><svg class="chev" width="8" height="14" viewBox="0 0 8 14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1.5 1.5L6.5 7l-5 5.5"/></svg></button>
+      <div class="ans" id="p1"><div><p>Самый быстрый и стабильный маршрут по умолчанию. Подходит для большинства домашних и мобильных сетей — начинайте всегда с него.</p></div></div>
+
+      <button class="cell faq" aria-expanded="false" aria-controls="p2"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 3L5.5 13.5H12L11 21l7.5-10.5H12z"/></svg></span><span class="t">#2–#3 Запасные<small>Тот же протокол, другие порты</small></span><svg class="chev" width="8" height="14" viewBox="0 0 8 14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1.5 1.5L6.5 7l-5 5.5"/></svg></button>
+      <div class="ans" id="p2"><div><p>Включайте, если #1 временно замедлился у конкретного провайдера. Те же быстрые маршруты через альтернативные порты.</p></div></div>
+
+      <button class="cell faq" aria-expanded="false" aria-controls="p3"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4l8.5 4.5L12 13 3.5 8.5z"/><path d="M3.5 12.5L12 17l8.5-4.5"/><path d="M3.5 16.2L12 20.7l8.5-4.5" opacity=".55"/></svg></span><span class="t">#4–#6 Резерв H3<small>Если #1–#3 не проходят у оператора</small></span><span class="ice-pill">QUIC</span><svg class="chev" width="8" height="14" viewBox="0 0 8 14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1.5 1.5L6.5 7l-5 5.5"/></svg></button>
+      <div class="ans" id="p3"><div><p>Работают поверх HTTP/3 (QUIC) — часто пробивают жёсткие мобильные ограничения (МТС, МегаФон, Билайн, Tele2), где обычные профили не стартуют.</p></div></div>
+
+      <button class="cell faq" aria-expanded="false" aria-controls="p4"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4l8.5 4.5L12 13 3.5 8.5z"/><path d="M3.5 12.5L12 17l8.5-4.5"/><path d="M3.5 16.2L12 20.7l8.5-4.5" opacity=".55"/></svg></span><span class="t">#7 Резерв TCP<small>Если сеть полностью режет UDP</small></span><span class="ice-pill">TCP</span><svg class="chev" width="8" height="14" viewBox="0 0 8 14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1.5 1.5L6.5 7l-5 5.5"/></svg></button>
+      <div class="ans" id="p4"><div><p>Специальный резерв для офисных Wi-Fi, метро, отелей и операторов, которые блокируют UDP-трафик. Медленнее подключается на полсекунды, но проходит почти везде.</p></div></div>
     </div>
-    <div class="gfoot rv" style="--i:6">Профили переключаются в Happ одним нажатием. Если у вашего оператора не идёт #1, выберите #4–#6 или #7.</div>
+    <div class="gfoot rv" style="--i:6">Все 7 профилей переключаются в Happ одним касанием — переустанавливать пропуск не нужно.</div>
   </section>
 
   <section class="screen" id="plans" hidden>
     <h1 class="rv" style="--i:0">Тарифы</h1>
     <div class="subhead rv" style="--i:1">Оставшиеся дни не сгорают — прибавляются к сроку</div>
-    <div class="planlist">
-      <button class="cell plan spec rv" style="--i:2" data-plan="1" aria-pressed="false"><span class="t">1 месяц<small>149 ₽ в месяц</small></span><span class="price">149 ₽</span><span class="radio"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span></button>
-      <button class="cell plan spec rv" style="--i:3" data-plan="3" aria-pressed="true"><span class="t">3 месяца<span class="pill">−22%</span><small>около 116 ₽ в месяц</small></span><span class="price">349 ₽</span><span class="radio"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span></button>
-      <button class="cell plan spec rv" style="--i:4" data-plan="12" aria-pressed="false"><span class="t">1 год<span class="pill">−44%</span><small>около 83 ₽ в месяц</small></span><span class="price">999 ₽</span><span class="radio"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span></button>
+    <div class="cmp-card rv" style="--i:2">
+      <div class="cmp-col"><div class="cmp-k">Бесплатный</div><div class="cmp-v">10 ГБ · 1 устр.</div></div>
+      <div class="cmp-arr" aria-hidden="true"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></div>
+      <div class="cmp-col pro"><div class="cmp-k">Подписка</div><div class="cmp-v">∞ ГБ · до 5 устр.</div></div>
     </div>
-    <div class="ghead rv" style="--i:5">Что входит</div>
-    <div class="bento3 rv" style="--i:6">
+    <div class="planlist">
+      <button class="cell plan spec rv" style="--i:3" data-plan="1" aria-pressed="false"><span class="t">1 месяц<small>149 ₽ в месяц</small></span><span class="price">149 ₽</span><span class="radio"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span></button>
+      <button class="cell plan spec rv" style="--i:4" data-plan="3" aria-pressed="true"><span class="t">3 месяца<span class="pill">−22%</span><small>≈ 116 ₽/мес · экономия 98 ₽</small></span><span class="price">349 ₽</span><span class="radio"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span></button>
+      <button class="cell plan spec best rv" style="--i:5" data-plan="12" aria-pressed="false"><span class="t">1 год<span class="pill best">Выгода 789 ₽</span><small>≈ 83 ₽/мес · скидка 44%</small></span><span class="price">999 ₽</span><span class="radio"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span></button>
+    </div>
+    <div class="plan-summary rv" style="--i:6">
+      <div><div class="k">После оплаты пропуск до</div><div class="v" id="plan-until">—</div></div>
+      <div class="save"><div class="k">Экономия</div><div class="v" id="plan-save">98 ₽</div></div>
+    </div>
+    <div class="ghead rv" style="--i:7">Что входит</div>
+    <div class="bento3 rv" style="--i:8">
       <div class="mini-tile"><strong>∞</strong><span>Трафик</span></div>
       <div class="mini-tile"><strong>До 5</strong><span>Устройств</span></div>
       <div class="mini-tile"><strong>Все 7</strong><span>Профилей</span></div>
     </div>
-    <div class="gfoot rv" style="--i:7">Оплата российской картой через ЮKassa. Подключение активируется сразу после оплаты.</div>
-    <div class="actions rv" style="--i:8"><button class="btn" id="pay">Оплатить 349 ₽</button></div>
+    <div class="gfoot rv" style="--i:9">Оплата российской картой или СБП через ЮKassa. Активируется сразу после оплаты.</div>
+    <div class="actions rv" style="--i:10"><button class="btn" id="pay">Оплатить 349 ₽</button></div>
   </section>
 
   <section class="screen" id="friends" hidden>
@@ -1473,10 +1599,13 @@ button:focus-visible, a:focus-visible, .pass:focus-visible { outline: 2px solid 
 
     <div class="ghead rv" style="--i:3">Ваша ссылка</div>
     <div class="group plain rv" style="--i:4">
-      <div class="cell"><span class="t" id="reflink" style="font-size:14.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--secondary)">t.me/…?start=ref_000021</span></div>
+      <div class="cell"><span class="t" id="reflink" style="font-size:14.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--secondary)">t.me/kryo_vpn_bot?start=ref_000021</span></div>
       <button class="cell" id="copy"><span class="t link" id="copylab">Скопировать ссылку</span></button>
     </div>
-    <div class="actions rv" style="--i:5"><button class="btn" id="share">Пригласить друга</button></div>
+    <div class="actions rv" style="--i:5">
+      <button class="btn" id="share">Пригласить друга</button>
+      <button class="btn tinted" id="show-qr" type="button">Показать QR-код другу</button>
+    </div>
 
     <div class="ghead rv" style="--i:6">В этом месяце</div>
     <div class="group plain rv" style="--i:7">
@@ -1485,6 +1614,7 @@ button:focus-visible, a:focus-visible, .pass:focus-visible { outline: 2px solid 
       <div class="segblocks" id="ref-blocks" aria-hidden="true">
         <i class="on" style="--b:0"></i><i class="on" style="--b:1"></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i>
       </div>
+      <div class="ref-goal" id="ref-goal">Ещё <strong>8 друзей</strong> — и вы соберёте максимум +50 ГБ за месяц.</div>
     </div>
   </section>
 </div></div></div>
@@ -1508,6 +1638,16 @@ button:focus-visible, a:focus-visible, .pass:focus-visible { outline: 2px solid 
   </div>
   <div class="actions"><button class="btn" id="sh-go">Открыть Happ</button><button class="btn tinted" id="sh-cancel">Отмена</button></div>
 </div>
+<div class="sheet" id="qr-sheet" role="dialog" aria-modal="true" aria-labelledby="qr-t">
+  <div class="grabber"></div>
+  <h2 id="qr-t">Пригласить по QR</h2>
+  <p class="sub">Наведите камеру телефона друга — бот откроется сразу с вашим бонусом</p>
+  <div class="qr-card">
+    <div class="qr-frame"><canvas id="qr-cv" width="392" height="392"></canvas></div>
+    <div class="qr-url" id="qr-url">t.me/kryo_vpn_bot?start=ref_000021</div>
+  </div>
+  <div class="actions"><button class="btn" id="qr-share">Отправить в Telegram</button><button class="btn tinted" id="qr-close">Закрыть</button></div>
+</div>
 <div class="island" id="island" role="status"><span class="dot" id="island-dot"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span><span id="island-t">Пропуск добавлен</span></div>
 
 <script>
@@ -1530,7 +1670,15 @@ button:focus-visible, a:focus-visible, .pass:focus-visible { outline: 2px solid 
       used: 3.2, limit: 10, left: "из 10 ГБ", leftBig: "3,2 ГБ", trPill: "32%", trTone: "warn",
       hdr: "Бесплатный · 10 ГБ", hdrTone: "warn",
       note: "Нужен безлимит или второе устройство — подписка от 83 ₽ в месяц.",
-      cta: "Снять лимит (от 83 ₽/мес)"
+      cta: "Снять лимит (от 83 ₽/мес)", goPlans: true
+    },
+    empty: {
+      kind: "Тариф", tier: "Лимит 0 ГБ", untilK: "Лимит обновится", until: "1 ноября",
+      dev: "1 из 1", devSub: "Лимит исчерпан", devActive: 1, devMax: 1, devPill: "1 слот",
+      used: 10, limit: 10, left: "из 10 ГБ", leftBig: "10,0 ГБ", trPill: "100%", trTone: "bad",
+      hdr: "Лимит исчерпан", hdrTone: "bad",
+      note: "Бесплатные 10 ГБ закончились. Подписка вернёт полную скорость мгновенно.",
+      cta: "Вернуть безлимит (от 83 ₽)", goPlans: true
     },
     paid: {
       kind: "Подписка", tier: "3 месяца", untilK: "Действует до", until: "21 января",
@@ -1541,7 +1689,7 @@ button:focus-visible, a:focus-visible, .pass:focus-visible { outline: 2px solid 
       cta: "Добавить в Happ"
     }
   };
-  var ORDER = ["trial", "free", "paid"], TABS = ["home", "connect", "plans", "friends"], plan = "3", state = "trial";
+  var ORDER = ["trial", "free", "empty", "paid"], TABS = ["home", "connect", "plans", "friends"], plan = "3", state = "trial";
   var calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
   var tabBusy = false; // при жесте таббара отдаём 100% GPU капле Liquid Glass (честные 120fps)
 
@@ -1614,9 +1762,9 @@ button:focus-visible, a:focus-visible, .pass:focus-visible { outline: 2px solid 
     }
   })();
 
-  function updateGaugeTicks(pct, warm) {
+  function updateGaugeTicks(pct, tone) {
     var lit = Math.round((pct / 100) * gaugeTickEls.length);
-    var col = warm ? "rgba(245, 190, 114, 0.72)" : "rgba(166, 215, 255, 0.65)";
+    var col = tone === "bad" ? "rgba(244, 135, 135, 0.78)" : tone === "warn" ? "rgba(245, 190, 114, 0.72)" : "rgba(166, 215, 255, 0.65)";
     gaugeTickEls.forEach(function (ln, idx) {
       ln.style.transitionDelay = (idx * 18) + "ms";
       ln.setAttribute("stroke", idx < lit ? col : "rgba(196, 222, 248, 0.16)");
@@ -1644,6 +1792,13 @@ button:focus-visible, a:focus-visible, .pass:focus-visible { outline: 2px solid 
     var bg = "#080e15";
     try { TG.setHeaderColor(bg); TG.setBackgroundColor(bg); if (TG.setBottomBarColor) TG.setBottomBarColor(bg); } catch (e) {}
   }
+  function syncBackButton() {
+    if (!TG || !TG.BackButton) return;
+    try {
+      if (activeSheet || tabIdx > 0) TG.BackButton.show();
+      else TG.BackButton.hide();
+    } catch (e) {}
+  }
   function initTG() {
     if (TG || !(window.Telegram && window.Telegram.WebApp && window.Telegram.WebApp.initData)) return;
     var framed = false; try { framed = window.top !== window.self; } catch (e) { framed = true; }
@@ -1651,6 +1806,25 @@ button:focus-visible, a:focus-visible, .pass:focus-visible { outline: 2px solid 
     TG = window.Telegram.WebApp;
     try { TG.ready(); TG.expand(); if (TG.disableVerticalSwipes) TG.disableVerticalSwipes(); } catch (e) {}
     themeSync(); TG.onEvent("themeChanged", themeSync);
+    try {
+      if (TG.BackButton && TG.BackButton.onClick) {
+        TG.BackButton.onClick(function () {
+          if (activeSheet) closeSheet();
+          else if (tabIdx > 0) go("home");
+        });
+        syncBackButton();
+      }
+      if (TG.addToHomeScreen && $("add-home")) {
+        if (TG.checkHomeScreenStatus) {
+          TG.checkHomeScreenStatus(function (st) {
+            if (st !== "added") $("add-home").hidden = false;
+          });
+        } else {
+          $("add-home").hidden = false;
+        }
+      }
+    } catch (e) {}
+    detectOS();
     var sp = TG.initDataUnsafe ? TG.initDataUnsafe.start_param : null;
     if (sp) { document.documentElement.classList.add("mode-pending"); verify(sp).then(function (p) { if (p) applyReal(p); else document.documentElement.classList.remove("mode-pending"); }); }
   }
@@ -1675,6 +1849,12 @@ button:focus-visible, a:focus-visible, .pass:focus-visible { outline: 2px solid 
   }
   var MON = ["января", "февраля", "марта", "апреля", "мая", "июня", "июля", "августа", "сентября", "октября", "ноября", "декабря"];
   function day(iso) { var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso || ""); return m ? (+m[3]) + " " + MON[+m[2] - 1] : "—"; }
+  function daysUntil(iso) {
+    var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso || "");
+    if (!m) return 999;
+    var end = new Date(+m[1], +m[2] - 1, +m[3], 23, 59, 59).getTime();
+    return Math.ceil((end - Date.now()) / 86400000);
+  }
   function realState(p) {
     var used = p.g ? p.g[0] / 10 : 0, lim = p.g ? p.g[1] : 10, dv = p.d || [1];
     var devMax = dv.length > 1 ? dv[1] : dv[0], devAct = dv.length > 1 ? dv[0] : 1;
@@ -1682,27 +1862,47 @@ button:focus-visible, a:focus-visible, .pass:focus-visible { outline: 2px solid 
     var gb = function (x) { return x.toFixed(1).replace(".", ","); };
     var planLbl = p.pl === 12 ? "1 год" : p.pl === 3 ? "3 месяца" : p.pl === 1 ? "1 месяц" : "Подписка";
     var pct = lim > 0 ? Math.min(100, Math.round((used / lim) * 100)) : 0;
-    if (p.t === "free") return {
-      kind: "Тариф", tier: "Бесплатный", untilK: "Лимит обновится", until: day(p.u),
-      dev: devs, devSub: "Лимит бесплатного", devActive: devAct, devMax: devMax, devPill: devMax === 1 ? "1 слот" : "До " + devMax,
-      used: used, limit: lim, left: "из " + lim + " ГБ", leftBig: gb(used) + " ГБ", trPill: pct + "%", trTone: "warn",
-      hdr: "Бесплатный · " + lim + " ГБ", hdrTone: "warn",
-      note: "Нужен безлимит или второе устройство — подписка от 83 ₽ в месяц.", cta: "Снять лимит (от 83 ₽/мес)"
-    };
+    var leftDays = daysUntil(p.u);
+    if (p.t === "free") {
+      var exhausted = lim > 0 && used >= lim;
+      return {
+        kind: "Тариф", tier: exhausted ? "Лимит 0 ГБ" : "Бесплатный", untilK: "Лимит обновится", until: day(p.u), untilIso: p.u,
+        dev: devs, devSub: exhausted ? "Лимит исчерпан" : "Лимит бесплатного", devActive: devAct, devMax: devMax, devPill: devMax === 1 ? "1 слот" : "До " + devMax,
+        used: used, limit: lim, left: "из " + lim + " ГБ", leftBig: gb(used) + " ГБ", trPill: pct + "%", trTone: exhausted ? "bad" : "warn",
+        hdr: exhausted ? "Лимит исчерпан" : "Бесплатный · " + lim + " ГБ", hdrTone: exhausted ? "bad" : "warn",
+        note: exhausted ? "Бесплатные " + lim + " ГБ закончились. Подписка вернёт полную скорость мгновенно." : "Нужен безлимит или второе устройство — подписка от 83 ₽ в месяц.",
+        cta: exhausted ? "Вернуть безлимит (от 83 ₽)" : "Снять лимит (от 83 ₽/мес)", goPlans: true
+      };
+    }
+    var expiringSoon = leftDays >= 0 && leftDays <= 2;
     if (p.t === "trial") return {
-      kind: "Тариф", tier: "Пробный", untilK: "Действует до", until: day(p.u),
+      kind: "Тариф", tier: "Пробный", untilK: "Действует до", until: day(p.u), untilIso: p.u,
       dev: devs, devSub: "Доступно слотов", devActive: devAct, devMax: devMax, devPill: "До " + devMax,
       used: -1, limit: 10, left: "Без ограничений", leftBig: "∞", trPill: "Безлимит", trTone: "ok",
-      hdr: "Пробный", hdrTone: "",
-      note: "Первые 3 дня без ограничений. Потом пропуск станет бесплатным: 10 ГБ в месяц на одном устройстве.", cta: "Добавить в Happ"
+      hdr: expiringSoon ? (leftDays === 0 ? "Последний день" : "Осталось " + leftDays + " дн.") : "Пробный",
+      hdrTone: expiringSoon ? "warn" : "",
+      note: "Первые 3 дня без ограничений. Потом пропуск станет бесплатным: 10 ГБ в месяц на одном устройстве.",
+      cta: expiringSoon ? "Продлить заранее" : "Добавить в Happ", goPlans: expiringSoon
     };
     return {
-      kind: "Подписка", tier: planLbl, untilK: "Действует до", until: day(p.u),
+      kind: "Подписка", tier: planLbl, untilK: "Действует до", until: day(p.u), untilIso: p.u,
       dev: devs, devSub: "Доступно слотов", devActive: devAct, devMax: devMax, devPill: "До " + devMax,
       used: -1, limit: 10, left: "Без ограничений", leftBig: "∞", trPill: "Безлимит", trTone: "ok",
-      hdr: "Активен", hdrTone: "ok",
-      note: "Продлить можно заранее: новые дни прибавятся к сроку.", cta: "Добавить в Happ"
+      hdr: expiringSoon ? (leftDays === 0 ? "Истекает сегодня" : "Осталось " + leftDays + " дн.") : "Активен",
+      hdrTone: expiringSoon ? "warn" : "ok",
+      note: "Продлить можно заранее: новые дни прибавятся к сроку.",
+      cta: expiringSoon ? "Продлить без обрыва" : "Добавить в Happ", goPlans: expiringSoon
     };
+  }
+  function updateRefGoal(bon, bmax) {
+    var el = $("ref-goal");
+    if (!el) return;
+    var rem = Math.max(0, bmax - bon);
+    if (rem === 0) el.innerHTML = "<strong>Максимум собран!</strong> Вы получили все бонусы за этот месяц.";
+    else {
+      var word = rem === 1 ? "друг" : (rem >= 2 && rem <= 4 ? "друга" : "друзей");
+      el.innerHTML = "Ещё <strong>" + rem + " " + word + "</strong> — и вы соберёте максимум +" + (bmax * 5) + " ГБ за месяц.";
+    }
   }
   function applyReal(p) {
     REAL = p; document.documentElement.classList.remove("mode-pending"); document.documentElement.classList.add("mode-real");
@@ -1720,6 +1920,9 @@ button:focus-visible, a:focus-visible, .pass:focus-visible { outline: 2px solid 
         blks[bi].style.setProperty("--b", String(bi));
       }
     }
+    updateRefGoal(bon, bmax);
+    updatePlanSummary(true);
+    if ($("add-home") && !(TG && TG.addToHomeScreen)) $("add-home").hidden = true;
     var age = Date.now() / 1000 - (p.ts || 0);
     if (age > 3 * 86400) { var st = $("stale"); st.textContent = "Данные на " + day(new Date(p.ts * 1000).toISOString().slice(0, 10)) + ". Откройте пропуск из бота заново, чтобы обновить."; st.classList.add("on"); }
   }
@@ -1816,7 +2019,8 @@ button:focus-visible, a:focus-visible, .pass:focus-visible { outline: 2px solid 
     var PALETTES = {
       trial: { deep: [0.03, 0.11, 0.29], mid: [0.16, 0.56, 1.00], hi: [0.74, 0.93, 1.00], rim: [0.68, 0.89, 1.00] },
       paid:  { deep: [0.02, 0.14, 0.22], mid: [0.16, 0.84, 0.74], hi: [0.72, 0.96, 1.00], rim: [0.60, 0.96, 0.90] },
-      free:  { deep: [0.05, 0.08, 0.14], mid: [0.42, 0.54, 0.70], hi: [0.99, 0.83, 0.55], rim: [0.94, 0.86, 0.72] }
+      free:  { deep: [0.05, 0.08, 0.14], mid: [0.42, 0.54, 0.70], hi: [0.99, 0.83, 0.55], rim: [0.94, 0.86, 0.72] },
+      alert: { deep: [0.16, 0.04, 0.07], mid: [0.88, 0.34, 0.38], hi: [1.00, 0.80, 0.74], rim: [0.98, 0.70, 0.68] }
     };
     var curDeep = PALETTES.trial.deep.slice(), curMid = PALETTES.trial.mid.slice(), curHi = PALETTES.trial.hi.slice(), curRim = PALETTES.trial.rim.slice();
     var tone = "trial", w = 0, h = 0, dpr = 1, seen = true, lost = false;
@@ -2066,7 +2270,7 @@ button:focus-visible, a:focus-visible, .pass:focus-visible { outline: 2px solid 
     return {
       setTilt: function (x, y) { tx = x; ty = y; },
       setTone: function (next, instant) {
-        tone = next === "paid" ? "paid" : next === "free" ? "free" : "trial";
+        tone = PALETTES[next] ? next : "trial";
         var tgt = PALETTES[tone] || PALETTES.trial;
         if (instant) { curDeep = tgt.deep.slice(); curMid = tgt.mid.slice(); curHi = tgt.hi.slice(); curRim = tgt.rim.slice(); }
         else { boost = 1.05; rippleT = performance.now() * 0.001; }
@@ -2154,31 +2358,7 @@ button:focus-visible, a:focus-visible, .pass:focus-visible { outline: 2px solid 
     requestAnimationFrame(loop);
   })();
 
-  // преломление края панели вкладок
-  var tb = $("tabbar"), canRefract = /Chrome|Chromium/.test(navigator.userAgent) && !/iPhone|iPad|iPod/.test(navigator.userAgent);
-  function lensMap(w, h, r, edge) {
-    var cv = document.createElement("canvas"); cv.width = w; cv.height = h;
-    var ctx = cv.getContext("2d"), img = ctx.createImageData(w, h), d = img.data;
-    function sdf(x, y) { var px = Math.abs(x - w / 2) - (w / 2 - r), py = Math.abs(y - h / 2) - (h / 2 - r);
-      return Math.min(Math.max(px, py), 0) + Math.hypot(Math.max(px, 0), Math.max(py, 0)) - r; }
-    for (var y = 0; y < h; y++) for (var x = 0; x < w; x++) {
-      var s = -sdf(x + .5, y + .5), dx = 0, dy = 0;
-      if (s > 0 && s < edge) {
-        var gx = sdf(x + 1.5, y + .5) - sdf(x - .5, y + .5), gy = sdf(x + .5, y + 1.5) - sdf(x + .5, y - .5), l = Math.hypot(gx, gy) || 1, k = Math.pow(1 - s / edge, 2);
-        dx = gx / l * k; dy = gy / l * k;
-      }
-      var i = (y * w + x) * 4; d[i] = 128 + dx * 127; d[i + 1] = 128 + dy * 127; d[i + 2] = 128; d[i + 3] = 255;
-    }
-    ctx.putImageData(img, 0, 0); return cv.toDataURL();
-  }
-  function setupRefraction() {
-    if (!canRefract) return;
-    var w = Math.round(tb.offsetWidth), h = Math.round(tb.offsetHeight), m = $("lgmap");
-    if (!w || !h) return;
-    m.setAttribute("width", w); m.setAttribute("height", h); m.setAttribute("href", lensMap(w, h, h / 2, 16));
-    document.documentElement.classList.add("refract");
-  }
-  setupRefraction(); addEventListener("resize", setupRefraction);
+  var tb = $("tabbar");
 
   // наклон пропуска (.pass-tilt) + изолированный 3D-переворот (.pass) + сглаженный iOS-гироскоп без gimbal-lock
   var pass = $("pass"), passBox = pass.closest(".passbox"), bgEl = $("backdrop");
@@ -2547,7 +2727,7 @@ button:focus-visible, a:focus-visible, .pass:focus-visible { outline: 2px solid 
     var x = { v: 0, s: 0 }, y = { v: 0, s: 0 }, rad = { v: 46, s: 0 }, amt = { v: 0, s: 0 };
     var tx = 0, ty = 0, tR = 58, tAmt = 0;
     var active = false, dragging = false, docking = false, dock = 0, pulsed = false, wokeOrb = false;
-    var raf = 0, last = 0, velX = 0, velY = 0, hostRect = null;
+    var raf = 0, last = 0, velX = 0, velY = 0, hostRect = null, zones = [], lastZone = -1;
 
     function springExp(o, target, dt, k, d) {
       o.s += (target - o.v) * k * dt;
@@ -2814,6 +2994,8 @@ button:focus-visible, a:focus-visible, .pass:focus-visible { outline: 2px solid 
       restX = cx0 + cardRect.width * 0.805;
       restY = cy0 + cardRect.height * 0.405;
       restR = Math.min(cardRect.width, cardRect.height) * 0.212;
+      zones = [rel(pass), trR, dvR, ctaR, tbR].filter(Boolean);
+      lastZone = 0;
       return true;
     }
 
@@ -2895,6 +3077,13 @@ button:focus-visible, a:focus-visible, .pass:focus-visible { outline: 2px solid 
       var ly = clientY - hostRect.top - (isTouch ? 20 : 0);
       tx = Math.max(24, Math.min(W - 24, lx));
       ty = Math.max(24, Math.min(H - 24, ly));
+      // Деликатный тактильный щелчок при пересечении границ карточек и кнопок (как Digital Crown)
+      var zi = -1;
+      for (var i = 0; i < zones.length; i++) {
+        var z = zones[i];
+        if (tx >= z.x && tx <= z.x + z.w && ty >= z.y && ty <= z.y + z.h) { zi = i; break; }
+      }
+      if (zi !== lastZone) { lastZone = zi; if (zi >= 0) haptic("sel"); }
     }
 
     function start(clientX, clientY, isTouch) {
@@ -3586,7 +3775,8 @@ button:focus-visible, a:focus-visible, .pass:focus-visible { outline: 2px solid 
       raf = requestAnimationFrame(frame);
     }
     function run() { if (!raf) { last = performance.now(); raf = requestAnimationFrame(frame); } }
-    setTimeout(function () { if (!W) layout(); }, 200);
+    if (window.requestIdleCallback) requestIdleCallback(function () { if (!W) layout(); }, { timeout: 600 });
+    else setTimeout(function () { if (!W) layout(); }, 350);
 
     function clientToPos(clientX) {
       return Math.max(0, Math.min(3, (clientX - cachedLeft - 5 - tabW / 2) / Math.max(1, tabW)));
@@ -3652,13 +3842,16 @@ button:focus-visible, a:focus-visible, .pass:focus-visible { outline: 2px solid 
 
   var animT;
   function go(tab) {
-    var i = TABS.indexOf(tab), moved = i !== tabIdx;
+    var i = TABS.indexOf(tab), prev = tabIdx, moved = i !== prev;
     tabIdx = i; place(i * tabW);
+    syncBackButton();
     if (!moved) return;
+    var dir = i > prev ? 1 : -1;
     clearTimeout(animT);
     TABS.forEach(function (t) {
       var sec = $(t); sec.hidden = t !== tab;
       sec.classList.remove("anim");
+      sec.style.setProperty("--dir", String(dir));
       var b = $("t-" + t); if (t === tab) { b.setAttribute("aria-current", "page"); rollText($("smalltitle"), b.dataset.title, true); } else b.removeAttribute("aria-current");
     });
     if (!calm) {
@@ -3667,6 +3860,24 @@ button:focus-visible, a:focus-visible, .pass:focus-visible { outline: 2px solid 
     }
     $("scroll").scrollTop = 0; onScroll(); haptic("sel");
   }
+  // Горизонтальный свайп для переключения вкладок одной рукой (аккуратно обходим карту, сферу, таббар и шторки)
+  (function tabSwipe() {
+    var sc = $("scroll"), sw = null;
+    sc.addEventListener("pointerdown", function (e) {
+      if (e.button > 0 || activeSheet || WabiPortal.isOpen() || CardMagnifier.active()) return;
+      if (e.target.closest(".passbox, .seg, .tabbar, .sheet, a, button")) return;
+      sw = { id: e.pointerId, x0: e.clientX, y0: e.clientY, t0: performance.now() };
+    });
+    sc.addEventListener("pointerup", function (e) {
+      if (!sw || e.pointerId !== sw.id) return;
+      var dx = e.clientX - sw.x0, dy = e.clientY - sw.y0, dt = performance.now() - sw.t0;
+      sw = null;
+      if (dt > 520 || Math.abs(dx) < 58 || Math.abs(dx) < Math.abs(dy) * 1.65) return;
+      var next = tabIdx + (dx < 0 ? 1 : -1);
+      if (next >= 0 && next < TABS.length) go(TABS[next]);
+    });
+    sc.addEventListener("pointercancel", function () { sw = null; });
+  })();
   function onScroll() {
     var st = $("scroll").scrollTop || 0;
     $("navbar").classList.toggle("solid", st > 36);
@@ -3689,17 +3900,17 @@ button:focus-visible, a:focus-visible, .pass:focus-visible { outline: 2px solid 
     rollText($("home-cta"), s.cta, first);
     rollText($("hdr-pill-t"), s.hdr, first);
     $("hdr-pill").className = "status-chip" + (s.hdrTone ? " " + s.hdrTone : "");
-    CryoOrb.setTone(s.hdrTone === "ok" ? "paid" : s.hdrTone === "warn" ? "free" : "trial", first);
+    CryoOrb.setTone(s.hdrTone === "bad" ? "alert" : s.hdrTone === "ok" ? "paid" : s.hdrTone === "warn" ? "free" : "trial", first);
     $("b-tr-pill").textContent = s.trPill;
     $("b-tr-pill").className = "ice-pill" + (s.trTone ? " " + s.trTone : "");
     $("c-left").textContent = s.left;
 
     var arc = $("gauge-arc");
     var pct = s.used < 0 ? 100 : Math.min(100, Math.max(6, (s.used / (s.limit || 10)) * 100));
-    arc.setAttribute("stroke", s.used < 0 ? "#8cc8ff" : "#f5be72");
+    arc.setAttribute("stroke", s.trTone === "bad" ? "#f48787" : s.used < 0 ? "#8cc8ff" : "#f5be72");
     arc.setAttribute("stroke-dasharray", "0 100");
     requestAnimationFrame(function () { requestAnimationFrame(function () { arc.setAttribute("stroke-dasharray", pct.toFixed(1) + " 100"); }); });
-    updateGaugeTicks(pct, s.used >= 0);
+    updateGaugeTicks(pct, s.trTone === "bad" ? "bad" : s.used >= 0 ? "warn" : "ok");
 
     if (s.used >= 0 && changed) countUp($("c-left-big"), s.used, " ГБ"); else $("c-left-big").textContent = s.leftBig;
     $("c-left-big").classList.toggle("inf", s.used < 0);
@@ -3717,6 +3928,7 @@ button:focus-visible, a:focus-visible, .pass:focus-visible { outline: 2px solid 
       });
     });
 
+    updatePlanSummary(first);
     if (changed && !first) { haptic("sel"); }
     if (changed && !first && name === "paid") { var r = pass.getBoundingClientRect(); burst(r.left + r.width / 2, r.top + r.height / 2, 22); }
     if (name !== "real") try { localStorage.setItem("kryo-demo-state", name); } catch (e) {}
@@ -3741,14 +3953,261 @@ button:focus-visible, a:focus-visible, .pass:focus-visible { outline: 2px solid 
     clearTimeout(it); it = setTimeout(function () { el.classList.remove("on"); }, 2600);
   }
 
-  var sheet = $("sheet");
-  function openSheet() { sheet.style.setProperty("--drag", "0px"); document.body.classList.add("sheet-open"); haptic("light"); setTimeout(function () { $("sh-go").focus(); }, 350); }
-  function closeSheet() { document.body.classList.remove("sheet-open"); sheet.style.setProperty("--drag", "0px"); }
-  var sd = null;
-  sheet.addEventListener("pointerdown", function (e) { if (e.target.closest("button")) return; sd = { y0: e.clientY, dy: 0 }; sheet.classList.add("dragging"); try { sheet.setPointerCapture(e.pointerId); } catch (er) {} });
-  sheet.addEventListener("pointermove", function (e) { if (!sd) return; sd.dy = Math.max(0, e.clientY - sd.y0); sheet.style.setProperty("--drag", (sd.dy < 0 ? 0 : sd.dy) + "px"); });
-  function sheetUp() { if (!sd) return; var dy = sd.dy; sd = null; sheet.classList.remove("dragging"); if (dy > 90) closeSheet(); else sheet.style.setProperty("--drag", "0px"); }
-  sheet.addEventListener("pointerup", sheetUp); sheet.addEventListener("pointercancel", sheetUp);
+  var sheet = $("sheet"), qrSheet = $("qr-sheet"), activeSheet = null;
+  function openSheet(target) {
+    var sh = (target && target.nodeType === 1) ? target : sheet;
+    if (activeSheet && activeSheet !== sh) activeSheet.classList.remove("open");
+    activeSheet = sh;
+    sh.style.setProperty("--drag", "0px");
+    sh.classList.add("open");
+    document.body.classList.add("sheet-open");
+    syncBackButton();
+    haptic("light");
+    var btn = sh.querySelector(".btn");
+    if (btn) setTimeout(function () { try { btn.focus({ preventScroll: true }); } catch (e) {} }, 540);
+  }
+  function closeSheet() {
+    if (activeSheet) {
+      activeSheet.classList.remove("open", "dragging");
+      activeSheet.style.setProperty("--drag", "0px");
+      activeSheet = null;
+    }
+    document.body.classList.remove("sheet-open");
+    syncBackButton();
+  }
+  [sheet, qrSheet].forEach(function (sh) {
+    if (!sh) return;
+    var sd = null;
+    sh.addEventListener("pointerdown", function (e) { if (e.target.closest("button")) return; sd = { y0: e.clientY, dy: 0 }; sh.classList.add("dragging"); try { sh.setPointerCapture(e.pointerId); } catch (er) {} });
+    sh.addEventListener("pointermove", function (e) { if (!sd) return; sd.dy = Math.max(0, e.clientY - sd.y0); sh.style.setProperty("--drag", (sd.dy < 0 ? 0 : sd.dy) + "px"); });
+    function sheetUp() { if (!sd) return; var dy = sd.dy; sd = null; sh.classList.remove("dragging"); if (dy > 90) closeSheet(); else sh.style.setProperty("--drag", "0px"); }
+    sh.addEventListener("pointerup", sheetUp); sh.addEventListener("pointercancel", sheetUp);
+  });
+
+  // Автоопределение ОС на вкладке «Подключение» + интерактивные шаги
+  function detectOS() {
+    var plat = (TG && TG.platform) ? String(TG.platform).toLowerCase() : "";
+    var ua = navigator.userAgent || "";
+    var isAnd = plat === "android" || /Android/i.test(ua);
+    var isIOS = plat === "ios" || plat === "macos" || /iPhone|iPad|iPod|Macintosh/i.test(ua);
+    var ios = $("store-ios"), and = $("store-and"), hint = $("os-hint"), wrap = $("stores");
+    if (!ios || !and || !wrap) return;
+    ios.classList.remove("primary"); and.classList.remove("primary");
+    if (isAnd) {
+      and.classList.add("primary");
+      wrap.insertBefore(and, ios);
+      if (hint) hint.textContent = "Бесплатно в Google Play для Android";
+    } else if (isIOS) {
+      ios.classList.add("primary");
+      if (hint) hint.textContent = "Бесплатно в App Store для iPhone";
+    } else {
+      ios.classList.add("primary");
+    }
+  }
+  detectOS();
+  document.querySelectorAll(".step-cell").forEach(function (cell) {
+    cell.addEventListener("click", function (e) {
+      if (e.target.closest("a")) return;
+      cell.classList.toggle("done");
+      var ico = cell.querySelector(".ico");
+      if (ico) ico.textContent = cell.classList.contains("done") ? "✓" : cell.dataset.step;
+      haptic("sel");
+    });
+  });
+
+  // Живой расчёт новой даты окончания и экономии на вкладке «Тарифы»
+  var PLAN_META = {
+    "1":  { months: 1,  price: "149 ₽", save: "—" },
+    "3":  { months: 3,  price: "349 ₽", save: "98 ₽" },
+    "12": { months: 12, price: "999 ₽", save: "789 ₽" }
+  };
+  function updatePlanSummary(instant) {
+    var pm = PLAN_META[plan] || PLAN_META["3"];
+    var base = new Date();
+    var st = STATES[state];
+    if (st && st.untilIso && st.used < 0) {
+      var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(st.untilIso);
+      if (m) {
+        var d = new Date(+m[1], +m[2] - 1, +m[3]);
+        if (d.getTime() > base.getTime()) base = d;
+      }
+    }
+    var target = new Date(base.getFullYear(), base.getMonth() + pm.months, base.getDate());
+    var lbl = target.getDate() + " " + MON[target.getMonth()] + " " + target.getFullYear();
+    rollText($("plan-until"), lbl, instant);
+    rollText($("plan-save"), pm.save, instant);
+  }
+
+  // Автономный генератор ISO/IEC 18004 QR-кода (Byte mode, ECC Level M, Version 2–5, 0 внешних библиотек!)
+  var drawQR = (function () {
+    var EXP = new Uint8Array(512), LOG = new Uint8Array(256), x = 1;
+    for (var i = 0; i < 255; i++) { EXP[i] = x; LOG[x] = i; x <<= 1; if (x & 256) x ^= 0x11d; }
+    for (var j = 255; j < 512; j++) EXP[j] = EXP[j - 255];
+    function gfMul(a, b) { return (a && b) ? EXP[LOG[a] + LOG[b]] : 0; }
+    function rsGen(deg) {
+      var p = [1];
+      for (var k = 0; k < deg; k++) {
+        var n = new Array(p.length + 1).fill(0);
+        for (var m = 0; m < p.length; m++) { n[m] ^= p[m]; n[m + 1] ^= gfMul(p[m], EXP[k]); }
+        p = n;
+      }
+      return p;
+    }
+    function rsEncode(data, ecLen) {
+      var gen = rsGen(ecLen), rem = new Uint8Array(ecLen);
+      for (var k = 0; k < data.length; k++) {
+        var f = data[k] ^ rem[0];
+        for (var m = 0; m < ecLen - 1; m++) rem[m] = rem[m + 1] ^ gfMul(gen[m + 1], f);
+        rem[ecLen - 1] = gfMul(gen[ecLen], f);
+      }
+      return rem;
+    }
+    // Таблица версий Level M: [ver, size, dataTotal, blocks, ecPerBlock, alignCenter]
+    var VERS = [
+      [2, 25, 28, 1, 16, 18],
+      [3, 29, 44, 1, 26, 22],
+      [4, 33, 64, 2, 18, 26],
+      [5, 37, 86, 2, 24, 30]
+    ];
+    // Предвычисленные 15-битные форматы ISO/IEC 18004 для Level M (00) + mask 0..7
+    var FMT_M = [0x5412, 0x5125, 0x5e7c, 0x5b4b, 0x45f9, 0x40ce, 0x4f97, 0x4aa0];
+
+    function buildMatrix(text) {
+      var bytes = new TextEncoder().encode(text);
+      var cfg = null;
+      for (var vi = 0; vi < VERS.length; vi++) {
+        if (bytes.length + 2 <= VERS[vi][2]) { cfg = VERS[vi]; break; }
+      }
+      if (!cfg) { bytes = bytes.slice(0, 84); cfg = VERS[VERS.length - 1]; }
+      var sz = cfg[1], cap = cfg[2], blocks = cfg[3], ecLen = cfg[4], align = cfg[5];
+
+      // 1) Битовый поток: режим Byte (0100), длина (8 бит), байты, терминатор, паддинг 0xEC/0x11
+      var bits = [];
+      function pushBits(val, len) { for (var b = len - 1; b >= 0; b--) bits.push((val >> b) & 1); }
+      pushBits(4, 4); pushBits(bytes.length, 8);
+      for (var bi = 0; bi < bytes.length; bi++) pushBits(bytes[bi], 8);
+      pushBits(0, Math.min(4, cap * 8 - bits.length));
+      while (bits.length % 8) bits.push(0);
+      var cw = new Uint8Array(cap), ci = 0;
+      for (var p = 0; p < bits.length; p += 8) {
+        var v = 0; for (var b2 = 0; b2 < 8; b2++) v = (v << 1) | bits[p + b2];
+        cw[ci++] = v;
+      }
+      var pads = [0xec, 0x11], pi = 0;
+      while (ci < cap) { cw[ci++] = pads[pi & 1]; pi++; }
+
+      // 2) Блоки Рида-Соломона + интерливинг
+      var blkData = [], blkEc = [], bSize = cap / blocks;
+      for (var bl = 0; bl < blocks; bl++) {
+        var sl = cw.subarray(bl * bSize, (bl + 1) * bSize);
+        blkData.push(sl); blkEc.push(rsEncode(sl, ecLen));
+      }
+      var stream = [];
+      for (var d = 0; d < bSize; d++) for (var bl2 = 0; bl2 < blocks; bl2++) stream.push(blkData[bl2][d]);
+      for (var e = 0; e < ecLen; e++) for (var bl3 = 0; bl3 < blocks; bl3++) stream.push(blkEc[bl3][e]);
+
+      // 3) Матрица и служебные паттерны (Finder, Alignment, Timing, Dark module)
+      var mat = [], fixed = [];
+      for (var r = 0; r < sz; r++) { mat.push(new Uint8Array(sz)); fixed.push(new Uint8Array(sz)); }
+      function setMod(r, c, on) { if (r >= 0 && r < sz && c >= 0 && c < sz) { mat[r][c] = on ? 1 : 0; fixed[r][c] = 1; } }
+      function finder(r0, c0) {
+        for (var dr = -1; dr <= 7; dr++) for (var dc = -1; dc <= 7; dc++) {
+          var on = (dr >= 0 && dr <= 6 && dc >= 0 && dc <= 6) &&
+            (dr === 0 || dr === 6 || dc === 0 || dc === 6 || (dr >= 2 && dr <= 4 && dc >= 2 && dc <= 4));
+          setMod(r0 + dr, c0 + dc, on);
+        }
+      }
+      finder(0, 0); finder(0, sz - 7); finder(sz - 7, 0);
+      for (var ar = -2; ar <= 2; ar++) for (var ac = -2; ac <= 2; ac++) {
+        setMod(align + ar, align + ac, Math.max(Math.abs(ar), Math.abs(ac)) !== 1);
+      }
+      for (var ti = 8; ti < sz - 8; ti++) { setMod(6, ti, ti % 2 === 0); setMod(ti, 6, ti % 2 === 0); }
+      setMod(sz - 8, 8, 1);
+      // Резервируем зоны формата
+      for (var fi = 0; fi <= 8; fi++) { if (fi !== 6) { fixed[8][fi] = 1; fixed[fi][8] = 1; } }
+      for (var fi2 = 0; fi2 < 8; fi2++) { fixed[8][sz - 1 - fi2] = 1; fixed[sz - 1 - fi2][8] = 1; }
+
+      // 4) Зигзаг-укладка битов данных
+      var bitIdx = 0, totalBits = stream.length * 8, up = true;
+      for (var col = sz - 1; col > 0; col -= 2) {
+        if (col === 6) col--;
+        for (var step = 0; step < sz; step++) {
+          var row = up ? (sz - 1 - step) : step;
+          for (var dx = 0; dx < 2; dx++) {
+            var cc = col - dx;
+            if (!fixed[row][cc]) {
+              var bit = bitIdx < totalBits ? ((stream[bitIdx >> 3] >> (7 - (bitIdx & 7))) & 1) : 0;
+              mat[row][cc] = bit; bitIdx++;
+            }
+          }
+        }
+        up = !up;
+      }
+
+      // 5) Выбор лучшей маски (0..7) по штрафу и запись формата
+      function maskFn(m, r, c) {
+        if (m === 0) return (r + c) % 2 === 0;
+        if (m === 1) return r % 2 === 0;
+        if (m === 2) return c % 3 === 0;
+        if (m === 3) return (r + c) % 3 === 0;
+        if (m === 4) return ((r >> 1) + Math.floor(c / 3)) % 2 === 0;
+        if (m === 5) return ((r * c) % 2 + (r * c) % 3) === 0;
+        if (m === 6) return (((r * c) % 2 + (r * c) % 3) % 2) === 0;
+        return (((r + c) % 2 + (r * c) % 3) % 2) === 0;
+      }
+      function putFormat(grid, m) {
+        var f = FMT_M[m];
+        var coords1 = [[8,0],[8,1],[8,2],[8,3],[8,4],[8,5],[8,7],[8,8],[7,8],[5,8],[4,8],[3,8],[2,8],[1,8],[0,8]];
+        for (var k = 0; k < 15; k++) {
+          var bit = (f >> (14 - k)) & 1;
+          grid[coords1[k][0]][coords1[k][1]] = bit;
+          if (k < 7) grid[sz - 1 - k][8] = bit;
+          else grid[8][sz - 15 + k] = bit;
+        }
+      }
+      var bestGrid = null, bestScore = 1e9;
+      for (var mk = 0; mk < 8; mk++) {
+        var g = mat.map(function (row, r) {
+          var nr = new Uint8Array(row);
+          for (var c = 0; c < sz; c++) if (!fixed[r][c] && maskFn(mk, r, c)) nr[c] ^= 1;
+          return nr;
+        });
+        putFormat(g, mk);
+        var pen = 0, dark = 0;
+        for (var r2 = 0; r2 < sz; r2++) {
+          var runR = 1, runC = 1;
+          for (var c2 = 0; c2 < sz; c2++) {
+            dark += g[r2][c2];
+            if (c2 > 0) {
+              if (g[r2][c2] === g[r2][c2 - 1]) { runR++; if (runR === 5) pen += 3; else if (runR > 5) pen++; } else runR = 1;
+              if (g[c2][r2] === g[c2 - 1][r2]) { runC++; if (runC === 5) pen += 3; else if (runC > 5) pen++; } else runC = 1;
+            }
+            if (r2 < sz - 1 && c2 < sz - 1 && g[r2][c2] === g[r2][c2 + 1] && g[r2][c2] === g[r2 + 1][c2] && g[r2][c2] === g[r2 + 1][c2 + 1]) pen += 3;
+          }
+        }
+        pen += Math.abs(Math.round((dark * 100) / (sz * sz)) - 50) * 2;
+        if (pen < bestScore) { bestScore = pen; bestGrid = g; }
+      }
+      return bestGrid;
+    }
+
+    return function (cv, text) {
+      if (!cv) return;
+      var grid = buildMatrix(text), sz = grid.length, quiet = 2, total = sz + quiet * 2;
+      var px = cv.width, cell = px / total, ctx = cv.getContext("2d");
+      ctx.fillStyle = "#f6faff"; ctx.fillRect(0, 0, px, px);
+      ctx.fillStyle = "#08121f";
+      var rad = Math.max(1.2, cell * 0.24);
+      for (var r = 0; r < sz; r++) {
+        for (var c = 0; c < sz; c++) {
+          if (!grid[r][c]) continue;
+          var x = (c + quiet) * cell, y = (r + quiet) * cell, w = cell + 0.35;
+          rrectPath(ctx, x, y, w, w, rad);
+          ctx.fill();
+        }
+      }
+    };
+  })();
 
   document.querySelectorAll(".faq").forEach(function (b) {
     b.addEventListener("click", function () {
@@ -3756,9 +4215,10 @@ button:focus-visible, a:focus-visible, .pass:focus-visible { outline: 2px solid 
       $(b.getAttribute("aria-controls")).classList.toggle("open", open); haptic("light");
     });
   });
-  $("home-cta").addEventListener("click", function () { if (STATES[state] && STATES[state].tier === "Бесплатный") go("plans"); else openSheet(); });
-  document.querySelectorAll(".btn.add").forEach(function (b) { b.addEventListener("click", openSheet); });
+  $("home-cta").addEventListener("click", function () { if (STATES[state] && STATES[state].goPlans) go("plans"); else openSheet(sheet); });
+  document.querySelectorAll(".btn.add").forEach(function (b) { b.addEventListener("click", function () { openSheet(sheet); }); });
   $("sh-cancel").addEventListener("click", closeSheet); $("scrim").addEventListener("click", closeSheet);
+  if ($("qr-close")) $("qr-close").addEventListener("click", closeSheet);
   document.addEventListener("keydown", function (e) { if (e.key === "Escape") closeSheet(); });
   $("sh-go").addEventListener("click", function () {
     if (REAL) { closeSheet(); bot("connect"); return; }
@@ -3767,16 +4227,39 @@ button:focus-visible, a:focus-visible, .pass:focus-visible { outline: 2px solid 
   document.querySelectorAll(".plan").forEach(function (p) {
     p.addEventListener("click", function () {
       plan = p.dataset.plan; document.querySelectorAll(".plan").forEach(function (q) { q.setAttribute("aria-pressed", q === p ? "true" : "false"); });
-      rollText($("pay"), "Оплатить " + (plan === "12" ? "999 ₽" : plan === "3" ? "349 ₽" : "149 ₽"), false); haptic("sel");
+      var pm = PLAN_META[plan] || PLAN_META["3"];
+      rollText($("pay"), "Оплатить " + pm.price, false);
+      updatePlanSummary(false);
+      haptic("sel");
     });
   });
   $("pay").addEventListener("click", function () { if (!bot("buy_" + plan)) island("Здесь откроется оплата ЮKassa", "var(--kryo)"); });
   $("support").addEventListener("click", function () { if (!bot("support")) island("Откроется чат поддержки", "var(--kryo)"); });
-  $("share").addEventListener("click", function () {
+  if ($("add-home")) {
+    if (!REAL) $("add-home").hidden = false;
+    $("add-home").addEventListener("click", function () {
+      haptic("light");
+      if (TG && TG.addToHomeScreen) {
+        try { TG.addToHomeScreen(); } catch (e) {}
+      } else {
+        island("Иконка Kryo добавится на главный экран", "var(--kryo)");
+      }
+    });
+  }
+  function shareInvite() {
     if (!REAL) { island("Откроется выбор чата Telegram", "var(--kryo)"); return; }
     var link = "https://" + $("reflink").textContent, txt = "Kryo VPN — первые 3 дня без ограничений, дальше бесплатно 10 ГБ в месяц";
     var u = "https://t.me/share/url?url=" + encodeURIComponent(link) + "&text=" + encodeURIComponent(txt);
     if (TG && TG.openTelegramLink) TG.openTelegramLink(u); else location.href = u;
+  }
+  $("share").addEventListener("click", shareInvite);
+  if ($("qr-share")) $("qr-share").addEventListener("click", function () { closeSheet(); shareInvite(); });
+  if ($("show-qr")) $("show-qr").addEventListener("click", function () {
+    var txt = $("reflink") ? $("reflink").textContent.trim() : "t.me/kryo_vpn_bot";
+    var full = /^https?:\/\//i.test(txt) ? txt : "https://" + txt;
+    if ($("qr-url")) $("qr-url").textContent = txt;
+    drawQR($("qr-cv"), full);
+    openSheet(qrSheet);
   });
   $("copy").addEventListener("click", function () {
     var lab = $("copylab"), txt = $("reflink").textContent;
