@@ -1400,9 +1400,49 @@ button:focus-visible, a:focus-visible, .pass:focus-visible { outline: 2px solid 
   .screen.anim .rv { opacity: 1 !important; transform: none !important; }
   .iris, .portal { display: none !important; }
 }
-.mode-real .demo, .mode-pending .demo { display: none; }
+.mode-real .demo, .mode-pending .demo, .mode-tg .demo { display: none; }
 .stale { display: none; }
-.mode-real .stale.on { display: block; }
+.mode-real .stale.on {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 14px;
+  margin: 0 0 12px;
+  border-radius: 14px;
+  background: rgba(142, 200, 255, 0.08);
+  border: 1px solid rgba(142, 200, 255, 0.18);
+  color: rgba(226, 240, 255, 0.86);
+  font-size: 13px;
+  line-height: 1.35;
+}
+.stale-act {
+  flex: none;
+  padding: 6px 11px;
+  border-radius: 999px;
+  background: rgba(142, 200, 255, 0.16);
+  border: 1px solid rgba(142, 200, 255, 0.28);
+  color: #dff0ff;
+  font-size: 12.5px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.stale-act:active { opacity: .75; transform: scale(.97); }
+.tg-gate {
+  display: none;
+  margin: 22px 0 0;
+  padding: 22px 18px 18px;
+  border-radius: 22px;
+  background: linear-gradient(165deg, rgba(22, 34, 48, 0.88), rgba(11, 18, 28, 0.92));
+  border: 1px solid rgba(160, 206, 255, 0.2);
+  box-shadow: inset 0 1px 0 rgba(226, 242, 255, 0.14), 0 18px 42px rgba(0, 0, 0, 0.42);
+  text-align: center;
+}
+.tg-gate h2 { margin: 0 0 8px; font-size: 19px; font-weight: 650; color: #f4f8ff; letter-spacing: -0.02em; }
+.tg-gate p { margin: 0 0 16px; font-size: 14px; line-height: 1.45; color: rgba(214, 230, 248, 0.78); }
+.mode-tg-gate #home > *:not(.topbar):not(.tg-gate) { display: none !important; }
+.mode-tg-gate .tg-gate { display: block; }
+.mode-tg-gate .tabbar, .mode-tg-gate #hdr-pill { display: none !important; }
 </style>
 </head>
 <body>
@@ -1434,6 +1474,12 @@ button:focus-visible, a:focus-visible, .pass:focus-visible { outline: 2px solid 
         <strong>Kryo</strong><span>Pass</span>
       </div>
       <span class="status-chip" id="hdr-pill"><span class="wave" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span id="hdr-pill-t">Пробный · 3 дня</span></span>
+    </div>
+
+    <div class="tg-gate" id="tg-gate" hidden>
+      <h2>Откройте пропуск через бота</h2>
+      <p>Нажмите «🪪 Мой пропуск» в @KryoVPNbot — после первого входа иконка на главном экране будет открывать ваш пропуск сразу.</p>
+      <button class="btn" id="tg-gate-open" type="button">Открыть @KryoVPNbot</button>
     </div>
 
     <div class="passbox rv" style="--i:1">
@@ -1799,11 +1845,41 @@ button:focus-visible, a:focus-visible, .pass:focus-visible { outline: 2px solid 
       else TG.BackButton.hide();
     } catch (e) {}
   }
+  var DEFAULT_BOT = "KryoVPNbot", PASS_CACHE_PREFIX = "kryo-pass-sp-";
+  function tgUserId() {
+    var u = TG && TG.initDataUnsafe && TG.initDataUnsafe.user;
+    return u && (typeof u.id === "number" || typeof u.id === "string") && /^\d+$/.test(String(u.id)) ? String(u.id) : "";
+  }
+  function passMatchesUser(p, uid) {
+    if (!uid || !p) return false;
+    if (typeof p.r === "string" && /^ref_\d+$/.test(p.r)) return p.r === "ref_" + uid;
+    return true;
+  }
+  function saveCachedPass(uid, sp, p) {
+    if (!uid || !sp || !passMatchesUser(p, uid)) return;
+    try { localStorage.setItem(PASS_CACHE_PREFIX + uid, sp); } catch (e) {}
+  }
+  function readCachedPass(uid) {
+    if (!uid) return null;
+    try { return localStorage.getItem(PASS_CACHE_PREFIX + uid); } catch (e) { return null; }
+  }
+  function clearCachedPass(uid) {
+    if (!uid) return;
+    try { localStorage.removeItem(PASS_CACHE_PREFIX + uid); } catch (e) {}
+  }
+  function showTgGate() {
+    document.documentElement.classList.remove("mode-pending");
+    document.documentElement.classList.add("mode-tg-gate");
+    if ($("tg-gate")) $("tg-gate").hidden = false;
+    try { if (typeof WabiPortal !== "undefined" && WabiPortal && WabiPortal.close) WabiPortal.close(false); } catch (e) {}
+  }
   function initTG() {
     if (TG || !(window.Telegram && window.Telegram.WebApp && window.Telegram.WebApp.initData)) return;
     var framed = false; try { framed = window.top !== window.self; } catch (e) { framed = true; }
     if (framed) { var ao = location.ancestorOrigins; if (ao && ao.length && ao[0] !== "https://web.telegram.org") return; }
     TG = window.Telegram.WebApp;
+    document.documentElement.classList.add("mode-tg");
+    if ($("add-home")) $("add-home").hidden = true;
     try { TG.ready(); TG.expand(); if (TG.disableVerticalSwipes) TG.disableVerticalSwipes(); } catch (e) {}
     themeSync(); TG.onEvent("themeChanged", themeSync);
     try {
@@ -1815,9 +1891,15 @@ button:focus-visible, a:focus-visible, .pass:focus-visible { outline: 2px solid 
         syncBackButton();
       }
       if (TG.addToHomeScreen && $("add-home")) {
+        try {
+          if (TG.onEvent) TG.onEvent("homeScreenAdded", function () {
+            if ($("add-home")) $("add-home").hidden = true;
+            island("Иконка Kryo добавлена на главный экран", "var(--ok)");
+          });
+        } catch (e) {}
         if (TG.checkHomeScreenStatus) {
           TG.checkHomeScreenStatus(function (st) {
-            if (st !== "added") $("add-home").hidden = false;
+            $("add-home").hidden = !(st === "missed" || st === "unknown");
           });
         } else {
           $("add-home").hidden = false;
@@ -1825,8 +1907,29 @@ button:focus-visible, a:focus-visible, .pass:focus-visible { outline: 2px solid 
       }
     } catch (e) {}
     detectOS();
+    var uid = tgUserId();
     var sp = TG.initDataUnsafe ? TG.initDataUnsafe.start_param : null;
-    if (sp) { document.documentElement.classList.add("mode-pending"); verify(sp).then(function (p) { if (p) applyReal(p); else document.documentElement.classList.remove("mode-pending"); }); }
+    document.documentElement.classList.add("mode-pending");
+    var tryCached = function () {
+      var cached = readCachedPass(uid);
+      if (!cached) { showTgGate(); return; }
+      verify(cached).then(function (cp) {
+        if (cp && passMatchesUser(cp, uid)) applyReal(cp, true);
+        else { clearCachedPass(uid); showTgGate(); }
+      });
+    };
+    if (sp) {
+      verify(sp).then(function (p) {
+        if (p) {
+          saveCachedPass(uid, sp, p);
+          applyReal(p, false);
+        } else {
+          tryCached();
+        }
+      });
+    } else {
+      tryCached();
+    }
   }
   function bot(param) {
     if (!REAL) return false;
@@ -1904,8 +2007,11 @@ button:focus-visible, a:focus-visible, .pass:focus-visible { outline: 2px solid 
       el.innerHTML = "Ещё <strong>" + rem + " " + word + "</strong> — и вы соберёте максимум +" + (bmax * 5) + " ГБ за месяц.";
     }
   }
-  function applyReal(p) {
-    REAL = p; document.documentElement.classList.remove("mode-pending"); document.documentElement.classList.add("mode-real");
+  function applyReal(p, fromCache) {
+    REAL = p;
+    document.documentElement.classList.remove("mode-pending", "mode-tg-gate");
+    document.documentElement.classList.add("mode-real");
+    if ($("tg-gate")) $("tg-gate").hidden = true;
     STATES.real = realState(p); state = ""; setState("real");
     var no = ("000000" + (p.n | 0)).slice(-6); $("pnobig").textContent = no;
     if (p.r && /^[A-Za-z0-9_]{1,40}$/.test(p.r)) $("reflink").textContent = "t.me/" + p.b + "?start=" + p.r;
@@ -1924,7 +2030,24 @@ button:focus-visible, a:focus-visible, .pass:focus-visible { outline: 2px solid 
     updatePlanSummary(true);
     if ($("add-home") && !(TG && TG.addToHomeScreen)) $("add-home").hidden = true;
     var age = Date.now() / 1000 - (p.ts || 0);
-    if (age > 3 * 86400) { var st = $("stale"); st.textContent = "Данные на " + day(new Date(p.ts * 1000).toISOString().slice(0, 10)) + ". Откройте пропуск из бота заново, чтобы обновить."; st.classList.add("on"); }
+    var st = $("stale");
+    if (st) {
+      if ((fromCache && age > 3600) || age > 3 * 86400) {
+        st.textContent = "";
+        var txt = document.createElement("span");
+        txt.textContent = "Данные на " + day(new Date(((p.ts || 0) + 10800) * 1000).toISOString().slice(0, 10)) + ".";
+        var btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "stale-act";
+        btn.textContent = "Обновить";
+        btn.addEventListener("click", function () { haptic("light"); bot(""); });
+        st.appendChild(txt);
+        st.appendChild(btn);
+        st.classList.add("on");
+      } else {
+        st.classList.remove("on");
+      }
+    }
   }
 
   function haptic(kind) {
@@ -3463,7 +3586,7 @@ button:focus-visible, a:focus-visible, .pass:focus-visible { outline: 2px solid 
     }
 
     addEventListener("resize", function () { if (isOpen && engine && !opening) sizePortal(); });
-    return { open: open, isOpen: function () { return isOpen; }, close: function () { if (isOpen) finishClose(true); } };
+    return { open: open, isOpen: function () { return isOpen; }, close: function (mark) { if (isOpen) finishClose(mark !== false); } };
   })();
   if ($("replay-portal")) $("replay-portal").addEventListener("click", function () { haptic("light"); WabiPortal.open(true); });
 
@@ -4235,8 +4358,13 @@ button:focus-visible, a:focus-visible, .pass:focus-visible { outline: 2px solid 
   });
   $("pay").addEventListener("click", function () { if (!bot("buy_" + plan)) island("Здесь откроется оплата ЮKassa", "var(--kryo)"); });
   $("support").addEventListener("click", function () { if (!bot("support")) island("Откроется чат поддержки", "var(--kryo)"); });
+  if ($("tg-gate-open")) $("tg-gate-open").addEventListener("click", function () {
+    haptic("light");
+    var url = "https://t.me/" + DEFAULT_BOT;
+    if (TG && TG.openTelegramLink) { TG.openTelegramLink(url); try { if (TG.close) TG.close(); } catch (e) {} }
+    else location.href = url;
+  });
   if ($("add-home")) {
-    if (!REAL) $("add-home").hidden = false;
     $("add-home").addEventListener("click", function () {
       haptic("light");
       if (TG && TG.addToHomeScreen) {
@@ -4276,11 +4404,14 @@ button:focus-visible, a:focus-visible, .pass:focus-visible { outline: 2px solid 
   else if (calm) $("home").classList.remove("anim");
   else animT = setTimeout(function () { $("home").classList.remove("anim"); }, 960);
   initTG(); var sdk = $("tgsdk"); if (sdk && !TG) sdk.addEventListener("load", initTG);
+  if ($("add-home") && !TG) $("add-home").hidden = false;
   var portalSeen = false;
   try { portalSeen = localStorage.getItem("kryo-portal-seen") === "1"; } catch (e) {}
   var pq = q.get("portal");
-  if (!calm && (pq === "1" || (pq !== "0" && !portalSeen))) {
-    requestAnimationFrame(function () { WabiPortal.open(pq === "1"); });
+  if (!calm && !document.documentElement.classList.contains("mode-tg-gate") && (pq === "1" || (pq !== "0" && !portalSeen))) {
+    requestAnimationFrame(function () {
+      if (!document.documentElement.classList.contains("mode-tg-gate")) WabiPortal.open(pq === "1");
+    });
   }
 })();
 </script>
